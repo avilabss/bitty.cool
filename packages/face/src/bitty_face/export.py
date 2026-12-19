@@ -1,6 +1,7 @@
 """Writes Bitty's face for the apps that can't draw it, the site on a square
-screen and the watch on a round one: each mood's frames as one sheet of tiles,
-and a manifest that says where everything is and how long it lasts.
+screen and the watch on a round, square or tall one: each mood's frames as one
+sheet of tiles, and a manifest that says where everything is and how long it
+lasts.
 
 The site and the watch play these. Moods are whole loops. The
 clock's time is not known in advance, so it comes in parts that the site adds
@@ -28,6 +29,7 @@ from bitty_face.face import (
     GRID,
     MOODS,
     UNITS,
+    Pose,
     draw,
     glass,
     mood_frames,
@@ -47,32 +49,33 @@ def in_slot(slot: int, digit: str) -> tuple[str, str]:
 
 
 def sheet(tiles: list[Image.Image]) -> Image.Image:
-    size, _ = tiles[0].size
+    width, height = tiles[0].size
     rows = -(-len(tiles) // COLUMNS)
-    image = Image.new("RGB", (COLUMNS * size, rows * size))
+    image = Image.new("RGB", (COLUMNS * width, rows * height))
     for i, tile in enumerate(tiles):
-        image.paste(tile, ((i % COLUMNS) * size, (i // COLUMNS) * size))
+        image.paste(tile, ((i % COLUMNS) * width, (i // COLUMNS) * height))
     return image
 
 
 def clock_tiles(
-    size: int = SIZE, round_screen: bool = False
+    size: int = SIZE, round_screen: bool = False, height: int | None = None
 ) -> tuple[list[Image.Image], dict]:
+    def face_of(pose: Pose, glow: float) -> Image.Image:
+        return draw(size, pose, glow, round_screen, height)
+
     tiles: list[Image.Image] = []
     faces = {}
     for face in clock.FACES:
         start = len(tiles)
         for index in range(clock.FACE_FRAMES):
             pose = clock.pose(face, index, BLANK, colon=0)
-            tiles.append(draw(size, pose, clock.glow(index), round_screen))
+            tiles.append(face_of(pose, clock.glow(index)))
         faces[face] = {"start": start}
 
     def light_of(index: int, digits: tuple[str, str], colon: float) -> Image.Image:
         glow = clock.glow(index)
-        behind = draw(
-            size, clock.pose("idle", index, BLANK, colon=0), glow, round_screen
-        )
-        lit = draw(size, clock.pose("idle", index, digits, colon), glow, round_screen)
+        behind = face_of(clock.pose("idle", index, BLANK, colon=0), glow)
+        lit = face_of(clock.pose("idle", index, digits, colon), glow)
         return ImageChops.subtract(lit, behind)
 
     shown = range(clock.EYES_SHUT, clock.DIGITS_SHUT + 1)
@@ -103,7 +106,9 @@ def clock_tiles(
     }
 
 
-def export(out: Path, size: int = SIZE, round_screen: bool = False) -> None:
+def export(
+    out: Path, size: int = SIZE, round_screen: bool = False, height: int | None = None
+) -> None:
     out.mkdir(parents=True, exist_ok=True)
     manifest: dict = {
         "size": size,
@@ -112,14 +117,16 @@ def export(out: Path, size: int = SIZE, round_screen: bool = False) -> None:
         "frameMs": FRAME_MS,
         "moods": {},
     }
+    if height is not None:
+        manifest["height"] = height  # tiles are `size` wide and this tall
     for mood in MOODS:
-        frames = mood_frames(size, mood, round_screen)
+        frames = mood_frames(size, mood, round_screen, height)
         sheet(frames).save(out / f"{mood}.png", optimize=True)
         manifest["moods"][mood] = {"sheet": f"{mood}.png", "frames": FRAMES}
-    tiles, manifest["clock"] = clock_tiles(size, round_screen)
+    tiles, manifest["clock"] = clock_tiles(size, round_screen, height)
     sheet(tiles).save(out / "clock.png", optimize=True)
     manifest["clock"]["sheet"] = "clock.png"
-    if not round_screen:
+    if not round_screen and height is None:
         # for the site, whose face looks at the pointer: the glass alone,
         # and the rows where the brows end and the eyes begin
         glass(size).save(out / "glass.png", optimize=True)
@@ -145,10 +152,17 @@ def main() -> None:
         action="store_true",
         help="fill a round screen, a watch's, instead of a square one",
     )
+    parser.add_argument(
+        "--height",
+        type=int,
+        help="fill a screen this many pixels tall instead, a rectangular watch's",
+    )
     args = parser.parse_args()
     if args.size < GRID:
         parser.error(f"--size must be at least {GRID}")
-    export(args.out, args.size, args.round)
+    if args.height is not None and (args.round or args.height < args.size):
+        parser.error("--height is for a screen taller than it is wide, never round")
+    export(args.out, args.size, args.round, args.height)
 
 
 if __name__ == "__main__":

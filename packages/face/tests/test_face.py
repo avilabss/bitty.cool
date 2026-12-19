@@ -21,9 +21,12 @@ from bitty_face.face import (
 
 APPS = Path(__file__).parents[3] / "apps"
 # where the apps that can't run Python keep the face `bitty-face-export` wrote
+WATCH = APPS / "watch" / "app" / "src" / "main" / "assets"
 EXPORTS = {
     "site": APPS / "web" / "static" / "face",
-    "watch": APPS / "watch" / "app" / "src" / "main" / "assets" / "face",
+    "watch": WATCH / "face",
+    "watch, square": WATCH / "face-square",
+    "watch, tall": WATCH / "face-tall",
 }
 
 
@@ -145,13 +148,48 @@ def test_a_frame_is_its_glass_where_nothing_is_drawn() -> None:
     assert 0 < BROWS_END < EYES_START < UNITS
 
 
+def lit(frame: Image.Image, behind: Image.Image) -> tuple[int, int, int, int]:
+    """Where `frame` is clearly brighter than its glass: the face's features."""
+    return (
+        ImageChops.difference(frame, behind).convert("L").point(lambda v: v > 40 and 255).getbbox()
+    )
+
+
+def test_a_tall_glass_is_the_squares_with_plain_rows_in_its_middle() -> None:
+    # its light stays in its corners, however tall the screen
+    square, tall = glass(32), glass(32, 38)
+    assert tall.size == (32, 38)
+    top, bottom = (0, 0, 32, 16), (0, 32 - 12, 32, 32)
+    assert tall.crop(top).tobytes() == square.crop(top).tobytes()
+    assert tall.crop((0, 38 - 12, 32, 38)).tobytes() == square.crop(bottom).tobytes()
+    middle = tall.crop((0, 16, 32, 38 - 12))
+    assert len(middle.getcolors()) == 1
+
+
+def test_a_tall_screen_has_the_square_face_in_its_middle() -> None:
+    for pose in (Pose(), Pose(question=1), Pose(zs=(0.75,))):
+        left, top, right, bottom = lit(draw(32, pose, 1), glass(32))
+        # three rows down: half the six added, a whole cell so glyphs stay crisp
+        assert lit(draw(32, pose, 1, height=38), glass(32, 38)) == (
+            left,
+            top + 3,
+            right,
+            bottom + 3,
+        )
+
+
+def test_a_round_screen_is_never_tall() -> None:
+    with pytest.raises(ValueError):
+        draw(32, Pose(), 1, round_screen=True, height=38)
+
+
 @pytest.mark.parametrize("app", sorted(EXPORTS))
 def test_the_apps_copies_are_current(app: str, tmp_path: Path) -> None:
     # the site and the watch play what `bitty-face-export` wrote; run it again
     # for each after a change
     assets = EXPORTS[app]
     manifest = json.loads((assets / "face.json").read_text())
-    export.export(tmp_path, manifest["size"], manifest["round"])
+    export.export(tmp_path, manifest["size"], manifest["round"], manifest.get("height"))
 
     written = sorted(path.name for path in tmp_path.iterdir())
     assert written == sorted(path.name for path in assets.iterdir())
