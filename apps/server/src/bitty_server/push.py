@@ -14,6 +14,7 @@ followed, so a watch's key can't make this server post into the home network.
 
 import asyncio
 import base64
+import itertools
 import json
 import logging
 import math
@@ -258,6 +259,9 @@ class Outgoing:
     ttl: int
     urgent: bool
     topic: str | None = None
+    # a message's place among those said, kept by it whatever order their
+    # pushes are answered in
+    order: int = 0
 
 
 class Push:
@@ -280,7 +284,8 @@ class Push:
         # Bitty opens: APNs keeps only the newest push for an app while the
         # watch is away, so a later one can take a message's place. In memory
         # only, never written, gone with a restart.
-        self._kept: dict[str, list[tuple[int, bytes]]] = {}
+        self._kept: dict[str, list[tuple[int, int, bytes]]] = {}
+        self._said = itertools.count(1)
         # when each Apple Watch was last nudged
         self._nudged: dict[str, float] = {}
 
@@ -295,22 +300,24 @@ class Push:
 
     async def send(self, session: aiohttp.ClientSession, title: str, text: str) -> None:
         plain = self.message(title, text)
-        await self.send_push(session, Outgoing(plain, MESSAGE_TTL, urgent=True))
+        await self.send_push(
+            session, Outgoing(plain, MESSAGE_TTL, urgent=True, order=next(self._said))
+        )
 
-    def _keep(self, watch: str, expires: int, plain: bytes) -> None:
+    def _keep(self, watch: str, order: int, expires: int, plain: bytes) -> None:
         """Keeps a message APNs took for an Apple Watch, until it expires (the
-        newest APPLE_KEPT): only one sent, so what the assistant was told of
-        its sending is what the watch can fetch."""
+        newest APPLE_KEPT by when they were said): only one sent, so what the
+        assistant was told of its sending is what the watch can fetch."""
         now = self.clock()
-        kept = [(exp, p) for exp, p in self._kept.get(watch, []) if exp > now]
-        self._kept[watch] = (kept + [(expires, plain)])[-APPLE_KEPT:]
+        kept = [k for k in self._kept.get(watch, []) if k[1] > now] + [(order, expires, plain)]
+        self._kept[watch] = sorted(kept)[-APPLE_KEPT:]
 
     def kept(self, watch: str) -> list[dict]:
         """The messages kept for an Apple Watch that haven't expired, oldest
         first, as their pushes said them: the watch drops those it has seen
         by their ids."""
         now = self.clock()
-        return [json.loads(p) for exp, p in self._kept.get(watch, []) if exp > now]
+        return [json.loads(p) for _, exp, p in self._kept.get(watch, []) if exp > now]
 
     async def purge(self) -> None:
         """Drops the kept messages that expired, and those of a watch no
@@ -319,7 +326,7 @@ class Push:
         registered = await asyncio.to_thread(self._watches.push_registrations)
         now = self.clock()
         for watch in list(self._kept):
-            kept = [(exp, p) for exp, p in self._kept[watch] if exp > now]
+            kept = [k for k in self._kept[watch] if k[1] > now]
             if kept and "apns" in registered.get(watch, {}):
                 self._kept[watch] = kept
             else:
@@ -444,8 +451,11 @@ class Push:
                 collapse=told["msg"] if alert else None,
             )
             if answer.status == 200:
-                if told["kind"] == "message":
-                    self._keep(watch, told["exp"], push.plain)
+                registered = await asyncio.to_thread(self._watches.push_registrations)
+                # only while the watch is still registered as it was sent to:
+                # one unpaired meanwhile (and purged) gets nothing back
+                if told["kind"] == "message" and registered.get(watch) == sub:
+                    self._keep(watch, push.order, told["exp"], push.plain)
                 await asyncio.to_thread(self._watches.push_answered, watch, None, sub)
                 return
             if answer.status == 410 and (answer.gone_since or 0) >= sub.get("since", 0):

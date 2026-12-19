@@ -2,6 +2,7 @@
 sent (sealed as Web Push is), how each of its answers is taken, and the
 messages kept for a watch to fetch."""
 
+import asyncio
 import base64
 import json
 import logging
@@ -113,9 +114,9 @@ class FakeApns:
         return httpx.Response(status, json=body or None)
 
 
-async def with_apple_watch(make, state, watches, team_key):
+async def with_apple_watch(make, state, watches, team_key, transport=None):
     fake = FakeApns()
-    client = httpx.AsyncClient(transport=httpx.MockTransport(fake))
+    client = httpx.AsyncClient(transport=transport or httpx.MockTransport(fake))
     sender = apns.Apns(apns.ProviderKey(team_key[0], "ABCDE12345", "TEAM123456", TOPIC), client)
     pusher = Push(Key(state / "push_key.pem"), watches, apns=sender)
     pusher.backoff = 0
@@ -293,3 +294,49 @@ async def test_an_apple_watch_of_another_app_is_blocked(make, state, watches, te
     with pytest.raises(push.NotSetUp):
         await pusher.send(client.server.app[server.SESSION], "Bitty", "One.")
     assert fake.sent == [] and pusher.kept(watch) == []
+
+
+class HeldFirst:
+    """APNs answering the first push only once let go."""
+
+    def __init__(self):
+        self.let_go = asyncio.Event()
+        self.seen = 0
+
+    async def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.seen += 1
+        if self.seen == 1:
+            await self.let_go.wait()
+        return httpx.Response(200)
+
+
+async def test_kept_messages_keep_the_order_they_were_said_in(make, state, watches, team_key):
+    held = HeldFirst()
+    client, _, watch = await with_apple_watch(
+        make, state, watches, team_key, httpx.MockTransport(held)
+    )
+    pusher = client.server.app[server.PUSH]
+    session = client.server.app[server.SESSION]
+    first = asyncio.create_task(pusher.send(session, "Bitty", "First."))
+    while held.seen < 1:
+        await asyncio.sleep(0)
+    await pusher.send(session, "Bitty", "Second.")
+    held.let_go.set()
+    await first
+    assert [m["text"] for m in pusher.kept(watch)] == ["First.", "Second."]
+
+
+async def test_an_answer_after_the_watch_was_unpaired_keeps_nothing(make, state, watches, team_key):
+    held = HeldFirst()
+    client, _, watch = await with_apple_watch(
+        make, state, watches, team_key, httpx.MockTransport(held)
+    )
+    pusher = client.server.app[server.PUSH]
+    sending = asyncio.create_task(pusher.send(client.server.app[server.SESSION], "Bitty", "Late."))
+    while held.seen < 1:
+        await asyncio.sleep(0)
+    watches.forget(watch)
+    await pusher.purge()
+    held.let_go.set()
+    await sending
+    assert pusher._kept == {}
