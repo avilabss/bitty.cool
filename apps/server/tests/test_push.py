@@ -297,6 +297,7 @@ async def test_a_registration_on_a_host_no_longer_allowed_is_shown_as_blocked(
         apns_key_file=None,
         apns_key_id=None,
         apns_team_id=None,
+        apns_topic=None,
     )
     doctor._registrations(lambda mark, what, detail="": said.append((mark, detail)), config)
     assert [mark for mark, _ in said] == [doctor.BAD]

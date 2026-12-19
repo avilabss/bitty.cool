@@ -270,7 +270,9 @@ async def register(request: web.Request) -> web.Response:
         if request.app[PUSH].apns is None:
             raise web.HTTPBadRequest(text="this server has no APNs key (BITTY_APNS_KEY_FILE)")
         try:
-            registration = pushing.apple_subscription(body, request.app[PUSH].clock())
+            registration = pushing.apple_subscription(
+                body, request.app[PUSH].clock(), request.app[PUSH].apns.key.topic
+            )
         except pushing.Refused as e:
             raise web.HTTPBadRequest(text=str(e)) from None
         await asyncio.to_thread(watches.register_push, request[WATCH], registration)
@@ -1449,6 +1451,7 @@ def make_app(
         if CHAMBER in app:
             background.append(asyncio.create_task(app[CHAMBER].run(app[SESSION])))
         background.append(asyncio.create_task(app[AGENTS].run()))
+        background.append(asyncio.create_task(_purging(app[PUSH])))
         if nightly:
             background.append(asyncio.create_task(app[NIGHT].every_night()))
         yield
@@ -1637,20 +1640,35 @@ def assistant_of(config: Config) -> Assistant:
     return Nobody()
 
 
+async def _purging(push: Push) -> None:
+    """An Apple Watch's kept messages go within a minute of expiring, or of
+    the watch being unpaired: nothing said stays in memory past its time."""
+    while True:
+        await asyncio.sleep(60)
+        try:
+            await push.purge()
+        except (OSError, ValueError) as e:
+            log.warning("couldn't purge the kept messages: %s", e)
+
+
 def apns_of(config: Config) -> Apns | None:
-    """Apple's push service, when its key is configured: all three of
-    BITTY_APNS_KEY_FILE, _KEY_ID and _TEAM_ID, or none."""
-    given = [config.apns_key_file, config.apns_key_id, config.apns_team_id]
+    """Apple's push service, when its key is configured: all four of
+    BITTY_APNS_KEY_FILE, _KEY_ID, _TEAM_ID and _TOPIC, or none."""
+    given = [config.apns_key_file, config.apns_key_id, config.apns_team_id, config.apns_topic]
     if not any(given):
         return None
     if not all(given):
         sys.exit(
-            "APNs needs BITTY_APNS_KEY_FILE, BITTY_APNS_KEY_ID and BITTY_APNS_TEAM_ID together"
+            "APNs needs BITTY_APNS_KEY_FILE, BITTY_APNS_KEY_ID, BITTY_APNS_TEAM_ID "
+            "and BITTY_APNS_TOPIC together"
         )
     try:
-        return Apns(ProviderKey(config.apns_key_file, config.apns_key_id, config.apns_team_id))
+        key = ProviderKey(
+            config.apns_key_file, config.apns_key_id, config.apns_team_id, config.apns_topic
+        )
     except (OSError, ValueError) as e:
         sys.exit(f"the APNs key can't be used: {e}")
+    return Apns(key)
 
 
 def serve(config: Config) -> None:

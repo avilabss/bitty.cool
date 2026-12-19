@@ -54,6 +54,7 @@ Put the `.p8` in `deploy/data/server/secrets/` and set, in `deploy/.env`:
 BITTY_APNS_KEY_FILE=/data/secrets/apns_key.p8
 BITTY_APNS_KEY_ID=ABCDE12345
 BITTY_APNS_TEAM_ID=FGHIJ67890
+BITTY_APNS_TOPIC=com.yourname.bitty    # the bundle id in Local.xcconfig
 ```
 
 Then `docker compose up -d` and `docker compose exec server bitty-server
@@ -61,8 +62,10 @@ doctor`: **APNs** says `ok`. Messages go through Apple's push service sealed
 for your watch alone, as Web Push carries them to an Android watch: Apple
 sees when, and roughly how big, never what's said. The watch opens each one
 itself. Apple keeps only the newest push while the watch is away, so the
-server keeps your watch's messages in memory until they expire (a day), and
-the watch fetches any it missed when Bitty opens.
+server keeps your watch's messages (its newest 20) in memory until they
+expire, a day, and the watch fetches any it missed when Bitty opens. The
+server pushes only to the app `BITTY_APNS_TOPIC` names, whatever a watch
+registers.
 
 ## 4. Pair it
 

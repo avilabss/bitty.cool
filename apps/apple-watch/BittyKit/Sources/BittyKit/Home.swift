@@ -143,6 +143,7 @@ public struct Server: Sendable {
                         continuation.finish(throwing: BittyError.refused(status: status, reason: reason))
                         return
                     } catch {}
+                    // 1, 2, 4, 8, then 10 s between tries: the Android app's waits
                     let wait = min(retry * (1 << min(tries, 4)), .seconds(10))
                     tries += 1
                     if waited + wait > recover {
@@ -204,7 +205,8 @@ public struct Server: Sendable {
 
     /// What was said in `pcm` (16 kHz, 16-bit, mono), and the language it was
     /// heard in. The worker is busy at night with the transcripts and answers
-    /// late or never: `limit` is short, so the watch's own ears take over.
+    /// late or never: `limit` is short (the Android app's 12 s, its 30 s of
+    /// speech at most included), so the watch's own ears take over.
     public func hear(_ home: Home, pcm: Data, limit: TimeInterval = 12) async throws -> (text: String, language: String?) {
         var request = post(home, "v1/voice/hear", pcm)
         request.setValue("audio/L16; rate=16000", forHTTPHeaderField: "Content-Type")
@@ -214,7 +216,9 @@ public struct Server: Sendable {
         return (text.trimmingCharacters(in: .whitespacesAndNewlines), answer.text("language"))
     }
 
-    /// The worker's speech for `text`: 24 kHz, 16-bit mono PCM (`sayRate`).
+    /// The worker's speech for `text`: 24 kHz, 16-bit mono PCM (`sayRate`),
+    /// within `limit` (the Android app's 8 s a sentence), else the watch's
+    /// own voice says it before the silence is awkward.
     public func say(_ home: Home, text: String, voice: String?, limit: TimeInterval = 8) async throws -> Data {
         var request = post(home, "v1/voice/say", jsonBody(["text": text, "voice": voice]))
         request.timeoutInterval = limit
@@ -338,7 +342,8 @@ public struct Server: Sendable {
         return data
     }
 
-    /// A refusal as `BittyError.refused`, with the server's reason.
+    /// A refusal as `BittyError.refused`, with the server's reason: its
+    /// first 300 bytes, as the Android app keeps (a reason is a line).
     func checked(_ response: URLResponse, body: Data?) throws {
         guard let status = (response as? HTTPURLResponse)?.statusCode else {
             throw BittyError.unexpected("not an HTTP answer")

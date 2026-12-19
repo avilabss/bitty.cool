@@ -111,16 +111,22 @@ async def _check(config: Config) -> int:
 def _apns(config: Config) -> tuple[str, str, str]:
     """Whether Apple Watches can be sent to: the APNs key, its id and the
     team's, all three or none, and a provider token signed with them."""
-    given = [config.apns_key_file, config.apns_key_id, config.apns_team_id]
+    given = [config.apns_key_file, config.apns_key_id, config.apns_team_id, config.apns_topic]
     if not any(given):
         return OFF, "APNs", "not set up (only for Apple Watches)"
     if not all(given):
-        return BAD, "APNs", "needs BITTY_APNS_KEY_FILE, BITTY_APNS_KEY_ID and BITTY_APNS_TEAM_ID"
+        return BAD, "APNs", "needs BITTY_APNS_KEY_FILE, _KEY_ID, _TEAM_ID and _TOPIC together"
     try:
-        apns.ProviderKey(config.apns_key_file, config.apns_key_id, config.apns_team_id).token()
+        apns.ProviderKey(
+            config.apns_key_file, config.apns_key_id, config.apns_team_id, config.apns_topic
+        ).token()
     except (OSError, ValueError) as e:
         return BAD, "APNs", str(e)
-    return OK, "APNs", f"key {config.apns_key_id} of team {config.apns_team_id}"
+    return (
+        OK,
+        "APNs",
+        f"key {config.apns_key_id} of team {config.apns_team_id}, for {config.apns_topic}",
+    )
 
 
 def _registrations(say, config: Config) -> None:
@@ -129,7 +135,11 @@ def _registrations(say, config: Config) -> None:
     apple = all([config.apns_key_file, config.apns_key_id, config.apns_team_id])
     try:
         found = Watches(config.state_dir / "watches.json").push_summary(
-            lambda sub: apple if "apns" in sub else push.on_allowed_host(sub, allowed)
+            lambda sub: (
+                apple and sub.get("topic") == config.apns_topic
+                if "apns" in sub
+                else push.on_allowed_host(sub, allowed)
+            )
         )
     except (OSError, ValueError) as e:
         say(BAD, "pushes", f"can't read the paired watches ({e})")

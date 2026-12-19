@@ -4,6 +4,7 @@ messages kept for a watch to fetch."""
 
 import base64
 import json
+import logging
 
 import httpx
 import pytest
@@ -44,31 +45,31 @@ def unb64(text: str) -> bytes:
 
 
 def test_an_apple_watch_registers_its_token_the_app_and_keys_to_seal_with():
-    found = push.apple_subscription(REGISTRATION, 1_800_000_000)
+    found = push.apple_subscription(REGISTRATION, 1_800_000_000.25, TOPIC)
     assert found == {
         "apns": TOKEN,
         "environment": "sandbox",
         "topic": TOPIC,
-        "since": 1_800_000_000,
+        "since": 1_800_000_000.25,
         "p256dh": UA_PUBLIC,
         "auth": AUTH_SECRET,
     }
     for apns_part in (
         {"token": "AB" * 32, "environment": "sandbox", "topic": TOPIC},  # not lowercase hex
         {"token": TOKEN, "environment": "development", "topic": TOPIC},
-        {"token": TOKEN, "environment": "sandbox", "topic": "no-dots"},
-        {"token": TOKEN, "environment": "sandbox", "topic": "com.example/../x"},
+        # another app of the team's: a watch's key never makes the server push to it
+        {"token": TOKEN, "environment": "sandbox", "topic": "com.example.another"},
     ):
         with pytest.raises(push.Refused):
-            push.apple_subscription({"apns": apns_part, "keys": REGISTRATION["keys"]}, 0)
+            push.apple_subscription({"apns": apns_part, "keys": REGISTRATION["keys"]}, 0, TOPIC)
     with pytest.raises(push.Refused):
-        push.apple_subscription({"apns": REGISTRATION["apns"], "keys": {"p256dh": "x"}}, 0)
+        push.apple_subscription({"apns": REGISTRATION["apns"], "keys": {"p256dh": "x"}}, 0, TOPIC)
 
 
 def test_the_provider_token_is_es256_signed_and_kept_under_an_hour(team_key):
     path, made = team_key
     now = [1_800_000_000.0]
-    key = apns.ProviderKey(path, "ABCDE12345", "TEAM123456", clock=lambda: now[0])
+    key = apns.ProviderKey(path, "ABCDE12345", "TEAM123456", TOPIC, clock=lambda: now[0])
     token = key.token()
     header, claims, signature = token.split(".")
     assert json.loads(unb64(header)) == {"alg": "ES256", "kid": "ABCDE12345"}
@@ -80,9 +81,14 @@ def test_the_provider_token_is_es256_signed_and_kept_under_an_hour(team_key):
     now[0] += 49 * 60
     assert key.token() == token
     now[0] += 2 * 60
-    assert key.token() != token
+    renewed = key.token()
+    assert renewed != token
+    # expired for one push and then another: renewed once, not per push
+    assert key.renew(token) == renewed
     with pytest.raises(apns.Refused):
-        apns.ProviderKey(path, "short", "TEAM123456")
+        apns.ProviderKey(path, "short", "TEAM123456", TOPIC)
+    with pytest.raises(apns.Refused):
+        apns.ProviderKey(path, "ABCDE12345", "TEAM123456", "no-dots")
 
 
 def test_the_largest_message_fits_in_an_apns_payload():
@@ -100,18 +106,21 @@ class FakeApns:
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.sent.append(request)
-        status, body = self.answers.pop(0) if self.answers else (200, {})
+        answer = self.answers.pop(0) if self.answers else (200, {})
+        if answer == "dropped":
+            raise httpx.ConnectError("the connection died", request=request)
+        status, body = answer
         return httpx.Response(status, json=body or None)
 
 
 async def with_apple_watch(make, state, watches, team_key):
     fake = FakeApns()
     client = httpx.AsyncClient(transport=httpx.MockTransport(fake))
-    sender = apns.Apns(apns.ProviderKey(team_key[0], "ABCDE12345", "TEAM123456"), client)
+    sender = apns.Apns(apns.ProviderKey(team_key[0], "ABCDE12345", "TEAM123456", TOPIC), client)
     pusher = Push(Key(state / "push_key.pem"), watches, apns=sender)
     pusher.backoff = 0
     [watch] = [w["id"] for w in watches.listed()]
-    watches.register_push(watch, push.apple_subscription(REGISTRATION, pusher.clock()))
+    watches.register_push(watch, push.apple_subscription(REGISTRATION, pusher.clock(), TOPIC))
     app = await make(push=pusher)
     return app, fake, watch
 
@@ -171,9 +180,11 @@ async def test_each_answer_of_apns(make, state, watches, team_key):
     with pytest.raises(RuntimeError):
         await pusher.send(session, "Bitty", "Three.")
     assert watches.push_summary(pusher.allowed)["refused"] == 1
-    # unregistered before the watch registered this token: not this one's to drop
+    # unregistered before the watch registered this token, in the same second
+    # even: not this one's to drop
+    watches.register_push(watch, push.apple_subscription(REGISTRATION, 1_800_000_000.9, TOPIC))
     since = watches.push_registrations()[watch]["since"]
-    fake.answers = [(410, {"reason": "Unregistered", "timestamp": (since - 60) * 1000})]
+    fake.answers = [(410, {"reason": "Unregistered", "timestamp": 1_800_000_000_100})]
     with pytest.raises(RuntimeError):
         await pusher.send(session, "Bitty", "Four.")
     assert watches.push_registrations()
@@ -216,3 +227,69 @@ async def test_an_apple_watch_registers_only_where_the_server_has_an_apns_key(
     assert (await client.post("/v1/push/register", json=bad, headers=AUTH)).status == 400
     assert (await client.post("/v1/push/register", json={"apns": None}, headers=AUTH)).status == 200
     assert watches.push_registrations() == {}
+
+
+async def test_a_dropped_connection_and_an_expired_token_each_get_their_retry(
+    make, state, watches, team_key
+):
+    client, fake, _ = await with_apple_watch(make, state, watches, team_key)
+    pusher = client.server.app[server.PUSH]
+    session = client.server.app[server.SESSION]
+    fake.answers = ["dropped", (403, {"reason": "ExpiredProviderToken"}), (200, {})]
+    await pusher.send(session, "Bitty", "One.")
+    assert len(fake.sent) == 3
+    assert fake.sent[2].headers["authorization"] != fake.sent[1].headers["authorization"]
+
+
+async def test_apns_out_of_reach_is_a_bad_gateway_for_the_assistant(make, state, watches, team_key):
+    client, fake, _ = await with_apple_watch(make, state, watches, team_key)
+    fake.answers = ["dropped", "dropped"]
+    note = {"json": {"text": "Hello."}, "headers": connector(state)}
+    assert (await client.post("/v1/connector/notify", **note)).status == 502
+    # not sent: not kept for the watch to fetch either
+    assert (await (await client.get("/v1/messages", headers=AUTH)).json())["messages"] == []
+
+
+async def test_the_device_token_is_never_logged(make, state, watches, team_key, caplog):
+    client, _, _ = await with_apple_watch(make, state, watches, team_key)
+    pusher = client.server.app[server.PUSH]
+    with caplog.at_level(logging.DEBUG):
+        await pusher.send(client.server.app[server.SESSION], "Bitty", "One.")
+    assert TOKEN not in caplog.text
+
+
+async def test_only_what_apns_took_is_kept_and_never_past_its_time(make, state, watches, team_key):
+    client, fake, watch = await with_apple_watch(make, state, watches, team_key)
+    pusher = client.server.app[server.PUSH]
+    session = client.server.app[server.SESSION]
+    fake.answers = [(400, {"reason": "BadDeviceToken"})]
+    with pytest.raises(RuntimeError):
+        await pusher.send(session, "Bitty", "Refused.")
+    assert pusher.kept(watch) == []
+    # the newest APPLE_KEPT, oldest first
+    for i in range(push.APPLE_KEPT + 1):
+        await pusher.send(session, "Bitty", f"Message {i}.")
+    kept = pusher.kept(watch)
+    assert len(kept) == push.APPLE_KEPT and kept[0]["text"] == "Message 1."
+    # expired: gone from memory, not only from what's served
+    later = kept[-1]["exp"] + 1
+    pusher.clock = lambda: later
+    await pusher.purge()
+    assert pusher._kept == {}
+    # a watch unpaired: its messages go with it
+    pusher.clock = lambda: later - 2 * 86400
+    await pusher.send(session, "Bitty", "Again.")
+    watches.forget(watch)
+    await pusher.purge()
+    assert pusher._kept == {}
+
+
+async def test_an_apple_watch_of_another_app_is_blocked(make, state, watches, team_key):
+    client, fake, watch = await with_apple_watch(make, state, watches, team_key)
+    pusher = client.server.app[server.PUSH]
+    other = push.apple_subscription(REGISTRATION, 0, TOPIC) | {"topic": "com.example.another"}
+    watches.register_push(watch, other)
+    assert watches.listed(pusher.allowed)[0]["push"] == "blocked"
+    with pytest.raises(push.NotSetUp):
+        await pusher.send(client.server.app[server.SESSION], "Bitty", "One.")
+    assert fake.sent == [] and pusher.kept(watch) == []

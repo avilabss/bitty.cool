@@ -117,6 +117,7 @@ public enum Conversation {
            now >= lastAskedAt, now.timeIntervalSince(lastAskedAt) < idle {
             return current
         }
+        // the time in base 36, as the Android app writes it: one kind of key
         let millis = Int64((now.timeIntervalSince1970 * 1000).rounded(.down))
         return prefix + String(millis, radix: 36)
     }

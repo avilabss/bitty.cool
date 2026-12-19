@@ -85,7 +85,9 @@ public enum Pushed: Equatable, Sendable {
     /// How many message ids are kept, so one delivered twice shows once: far
     /// more than a day of pushes, and a day is the longest one matters.
     public static let keptIds = 100
-    /// the longest message id taken: the server's are 16 characters
+    /// the longest message id taken: the server's are 16 characters; this
+    /// leaves room for a longer one (a UUID's 36), as the Android app does,
+    /// while bounding what the kept ids hold
     static let maxId = 64
 
     /// A push opened, with its id; nil when it's malformed, past its time

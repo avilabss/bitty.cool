@@ -56,12 +56,15 @@ to pair (closed unless the console opened it).
   including an older app's Firebase `{"token"}` (the console then says to
   update the watch app). An Apple Watch sends `{"apns": {"token", "environment",
   "topic"}, "keys": {"p256dh", "auth"}}` instead: its APNs device token (hex),
-  `sandbox` or `production`, and the app's bundle id; `{"apns": null}` drops
-  it, and a server without an APNs key answers 400.
-- `GET /v1/messages`: an Apple Watch's messages that haven't expired, `{"messages":
-  [{"msg", "exp", "kind", "title", "text"}]}`, as their pushes said them. APNs
-  keeps only the newest push while a watch is away, so the watch asks when Bitty
-  opens and drops those it has seen by `msg`. Kept in the server's memory only.
+  `sandbox` or `production`, and the app's bundle id, which must be
+  `BITTY_APNS_TOPIC`; `{"apns": null}` drops it, and a server without an APNs
+  key answers 400.
+- `GET /v1/messages`: an Apple Watch's messages APNs took that haven't expired
+  (the newest 20), `{"messages": [{"msg", "exp", "kind", "title", "text"}]}`, as
+  their pushes said them. APNs keeps only the newest push while a watch is away,
+  so the watch asks when Bitty opens and drops those it has seen by `msg`. Kept
+  in the server's memory only, purged within a minute of expiring or of the
+  watch being unpaired.
 - `GET /v1/commands`: the commands' phrases, Bitty's proposals, and how a home
   command starts. `POST /v1/commands/run` `{"id"}` runs one and gives
   `{"reply"}`; `approve`, `remove`, `enable` and `update` (phrases only) change
