@@ -28,7 +28,10 @@ It takes about half an hour, most of it on the watch.
   of Wear OS (listening all day needs Android 10 there; the tile and
   complication are Wear OS's; messages from Bitty need Google Play services
   on it, or a UnifiedPush distributor, see `BITTY_PUSH_HOSTS` in
-  [configuration.md](configuration.md)). And a computer with `adb` ([Android SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools))
+  [configuration.md](configuration.md)). Or an **Apple Watch** on watchOS 10
+  or newer, which you build in Xcode with your own Apple Developer account:
+  [apple-watch.md](apple-watch.md) instead of step 4 below. And for Wear OS
+  or Android, a computer with `adb` ([Android SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools))
   on the same Wi-Fi, to install the app.
 - **Optional**: [Hermes Agent](https://github.com/NousResearch/hermes-agent)
   or [OpenClaw](https://github.com/openclaw/openclaw), which makes Bitty an

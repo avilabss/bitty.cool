@@ -20,7 +20,7 @@ public enum SettingValue: Equatable, Sendable {
 /// it; this app never sends those it has no use for (listening all day, her
 /// name, Only my voice, the Android app's own voices), so an Android watch's
 /// stay as they are.
-public struct WatchSettings: Equatable, Sendable {
+public struct WatchSettings: Equatable, Sendable, Codable {
     public static let worker = "worker"
     public static let watch = "watch"
 

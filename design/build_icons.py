@@ -266,6 +266,11 @@ APP_ICONS = {
         "favicon.svg": "icons/svg/neon-face-favicon.svg",
         "apple-touch-icon.png": "icons/png/neon-face-180.png",
     },
+    # the Apple Watch app's icon: watchOS takes one 1024-pixel image and cuts
+    # it to a circle itself
+    "apps/apple-watch/Bitty/Assets.xcassets/AppIcon.appiconset": {
+        "icon-1024.png": "icons/png/neon-face-1024.png",
+    },
 }
 
 
@@ -304,7 +309,7 @@ if __name__ == "__main__":
     write(icons, "neon-face-favicon", favicon(), render)
     write(icons, "neon-face-card", card(ICONS["neon-face"], 1200, 630), render)
     face = build(ICONS["neon-face"])
-    for side in (16, 180, 192, 512):
+    for side in (16, 180, 192, 512, 1024):
         svg = icons / "svg" / f"neon-face-{side}.svg"
         svg.write_text(sized(favicon() if side == 16 else face, side))
         subprocess.run(render(str(svg), str(icons / "png" / f"neon-face-{side}.png")), check=True)

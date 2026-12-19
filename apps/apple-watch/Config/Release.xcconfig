@@ -1,0 +1,4 @@
+#include "Bitty.xcconfig"
+
+// an archive (TestFlight, ad hoc, the App Store): its push token is production's
+BITTY_APNS_ENVIRONMENT = production

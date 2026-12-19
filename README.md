@@ -69,7 +69,7 @@ says what each part keeps and is trusted with.
 
 ## Get started
 
-You need a watch on Wear OS 5 or newer, or a standalone Android watch on Android 8.1 or newer, an always-on machine with Docker and an
+You need a watch (Wear OS 5 or newer, a standalone Android watch on Android 8.1 or newer, or an Apple Watch on watchOS 10 or newer, built in Xcode: [docs/apple-watch.md](docs/apple-watch.md)), an always-on machine with Docker and an
 `https://` address for it, and a computer with adb, once, to install the app.
 An assistant, a GPU and the rest are optional.
 
@@ -95,6 +95,7 @@ An assistant, a GPU and the rest are optional.
 |---|---|
 | [`apps/server`](apps/server) | Bitty's server, the hub the watch and the console talk to (Python) |
 | [`apps/watch`](apps/watch) | The watch app, for Wear OS and standalone Android watches (Kotlin, Compose) |
+| [`apps/apple-watch`](apps/apple-watch) | The Apple Watch app (Swift, SwiftUI) |
 | [`apps/console`](apps/console) | The console, her web pages, served by the server (SvelteKit) |
 | [`apps/worker`](apps/worker) | The GPU worker: hearing, speaking and the night's transcription (Python) |
 | [`apps/hermes`](apps/hermes), [`apps/openclaw`](apps/openclaw) | Her plugins for Hermes Agent and OpenClaw |

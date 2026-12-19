@@ -2,7 +2,7 @@
 
 > **Keep this file current.** When the layout, tooling or publishing rules change, update this document (and the nearest area `AGENTS.md`) in the same change.
 
-Bitty is an assistant on the wrist with an LED face, self-hosted: a watch app (Wear OS, or a standalone Android watch), the server it pairs with, and what that server connects to (Hermes or OpenClaw as the assistant, a GPU worker, OpenChamber, Claude Code and Codex, Home Assistant). It started as Avi's Hermes companion and a small desk robot that gives it a body, and is open source so anyone can run their own. This repository holds all of it: the apps, the deployment, the public site, the robot's hardware and its artwork. `docs/` is for the people who install it.
+Bitty is an assistant on the wrist with an LED face, self-hosted: a watch app (Wear OS, a standalone Android watch, or an Apple Watch), the server it pairs with, and what that server connects to (Hermes or OpenClaw as the assistant, a GPU worker, OpenChamber, Claude Code and Codex, Home Assistant). It started as Avi's Hermes companion and a small desk robot that gives it a body, and is open source so anyone can run their own. This repository holds all of it: the apps, the deployment, the public site, the robot's hardware and its artwork. `docs/` is for the people who install it.
 
 ## Layout
 
@@ -11,6 +11,7 @@ apps/
   web/              — bitty.cool, the public site (SvelteKit): Bitty's face on an LED panel. Own AGENTS.md.
   panel/            — Bitty's desk panel: scenes for a 32×32 iDotMatrix LED panel and the `bitty-panel` command (Python, uv)
   watch/            — Bitty on the wrist: an assistant for Wear OS and standalone Android watches that pairs with a Bitty server, with Bitty's face (Kotlin, Compose, Gradle). Own AGENTS.md.
+  apple-watch/      — Bitty on an Apple Watch: the same assistant for watchOS, built and signed in Xcode by each user (Swift, SwiftUI, XcodeGen; BittyKit, its core, a Swift package). Own AGENTS.md.
   server/           — Bitty's server, the hub: watches, the console's API, the connections, the night, the database (Python, uv, aiohttp). Own AGENTS.md.
   console/          — Bitty's console: its pages (SvelteKit, shadcn-svelte), which the server serves. Own AGENTS.md.
   worker/           — Bitty's worker, on an NVIDIA GPU: hearing, speaking, and the night's transcription with who said what (Python, uv, CUDA)
@@ -45,8 +46,9 @@ Each area keeps its own README for humans. Read the area's README and `AGENTS.md
 - `apps/panel/`, `apps/server/`, `apps/worker/`, `apps/hermes/` and `packages/face/` are uv projects: `uv sync`, `uv run pytest` inside each. The panel depends on the face package by path. `apps/worker` needs an NVIDIA GPU to run (its tests don't). The server's image builds from the root (`apps/server/Dockerfile`), the worker's from its folder; `deploy/compose.yml` runs the released images, and `deploy/compose.build.yml` builds both from the checkout instead.
 - A change to how Bitty is installed, configured or connected updates `docs/` in the same change.
 - What the watch records in the background, and its transcripts, are the user's and other people's conversations: never commit, log or print them, and keep them out of anything synced to Git. The one exception is Hermes's day note (the plugin's `day` skill), kept in Bitty's database: a summary of the day, quoting only where the exact words matter, never the transcript itself.
-- After changing the face, run `uv run bitty-face-export ../../apps/web/static/face` and the watch's three (`uv run bitty-face-export ../../apps/watch/app/src/main/assets/face --round`, `… assets/face-square` and `… assets/face-tall --height 38`) in `packages/face/` and commit the result, and after changing a colour `uv run bitty-face-palette` (Bitty's look: `design/brand/brand.css`, the watch's palette and Hermes's dashboard theme; see `design/README.md`); its tests fail while any copy is stale.
+- After changing the face, run `uv run bitty-face-export ../../apps/web/static/face` and the watch's three (`uv run bitty-face-export ../../apps/watch/app/src/main/assets/face --round`, `… assets/face-square` and `… assets/face-tall --height 38`) in `packages/face/` and commit the result, and after changing a colour `uv run bitty-face-palette` (Bitty's look: `design/brand/brand.css`, the watches' palettes and Hermes's dashboard theme; see `design/README.md`); its tests fail while any copy is stale.
 - The watch app is a Gradle project: run `./gradlew` inside `apps/watch/` with JDK 21 and the Android SDK (see its README).
+- The Apple Watch app needs a Mac: `swift test` in `apps/apple-watch/BittyKit/` (no Xcode needed), and Xcode with the watchOS platform for the app; `project.yml` is the source of its Xcode project (XcodeGen). See its AGENTS.md.
 - `design/build_icons.py` runs with plain `python3`, no Python dependencies (it reads the face tokens, which have none); it renders each SVG's PNG with `rsvg-convert` or ImageMagick (librsvg), into the `svg/` and `png/` folders next to each other.
 - The CAD model needs FreeCAD 1.1; see `hardware/cad/README.md`.
 - Large binaries go in Git LFS, with the patterns in that area's own `.gitattributes`.

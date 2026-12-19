@@ -1,0 +1,75 @@
+# Bitty's Apple Watch app, for XcodeGen: the source of Bitty.xcodeproj.
+# Change targets, files' places or settings here, run `xcodegen` in this
+# folder, and commit both. Your team and bundle id go in Config/Local.xcconfig.
+name: Bitty
+options:
+  deploymentTarget:
+    watchOS: "10.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/Debug.xcconfig
+  Release: Config/Release.xcconfig
+packages:
+  BittyKit:
+    path: BittyKit
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  # a watch-only app: no iPhone app beside it, it talks to Bitty's server itself
+  Bitty:
+    type: application
+    platform: watchOS
+    sources:
+      - Bitty
+      - Shared
+      # the face packages/face exports for a tall screen, as the Android
+      # app ships it: taken from there, never copied
+      - path: ../watch/app/src/main/assets/face-tall
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: BittyKit
+      - target: BittyNotifications
+      - target: BittyWidgets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BITTY_BUNDLE_ID)
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_FILE: Bitty/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Bitty/Bitty.entitlements
+  # opens each push on the watch (it's sealed for this watch alone)
+  BittyNotifications:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - BittyNotifications
+      - path: Shared
+        group: Shared
+    dependencies:
+      - package: BittyKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BITTY_BUNDLE_ID).notifications
+        INFOPLIST_FILE: BittyNotifications/Info.plist
+        CODE_SIGN_ENTITLEMENTS: BittyNotifications/BittyNotifications.entitlements
+  # her complication
+  BittyWidgets:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - BittyWidgets
+      # the round export, for a round complication
+      - path: ../watch/app/src/main/assets/face
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: BittyKit
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BITTY_BUNDLE_ID).widgets
+        INFOPLIST_FILE: BittyWidgets/Info.plist
