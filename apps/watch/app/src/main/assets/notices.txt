@@ -1,4 +1,4 @@
-Bitty for Wear OS is open source. It ships with these models and libraries, under their own licences.
+Bitty's watch app is open source. It ships with these models and libraries, under their own licences.
 
 Models
 

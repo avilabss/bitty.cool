@@ -17,7 +17,9 @@ android {
 
     defaultConfig {
         applicationId = "cool.bitty.watch"
-        minSdk = 34 // Wear OS 5
+        // Android 8.1: the oldest that standalone Android watches still run
+        // (Wear OS 5 is 34; Wear Compose itself goes down to 25)
+        minSdk = 27
         targetSdk = 36
         versionCode = 101
         versionName = "1.0.1"

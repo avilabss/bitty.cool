@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.util.Log
@@ -61,7 +62,8 @@ object Alerts {
         // only while she's listening; full screen where the watch allows it
         // (otherwise a heads-up: she still buzzes and answers aloud)
         val manager = context.getSystemService(NotificationManager::class.java)
-        if (!manager.canUseFullScreenIntent()) Log.i("Bitty", "her name: no full-screen notifications allowed")
+        // before Android 14 the manifest's permission is enough
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && !manager.canUseFullScreenIntent()) Log.i("Bitty", "her name: no full-screen notifications allowed")
         post(context, CALLED_ID, "Bitty", "I'm listening. Tap to see me.", face, timeoutMs = 30_000L, fullScreen = true)
     }
 

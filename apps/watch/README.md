@@ -1,11 +1,12 @@
 # Bitty on the wrist
 
-A Wear OS app that makes the watch a direct line to Bitty. Press and hold
+A watch app that makes the watch a direct line to Bitty. Press and hold
 the Home key: Bitty's face fills the screen and listens, thinks while Hermes
 works, then answers out loud and in text under its face. It talks only to
 the Bitty server it's paired with ([docs/install.md](../../docs/install.md)),
 and offers only what's connected to it. Kotlin and Jetpack Compose for Wear
-OS 5 and newer; made on a Galaxy Watch Ultra 2.
+OS 5 and newer, and for watches that run Android 8.1 or newer themselves
+(standalone Android watches, see below); made on a Galaxy Watch Ultra 2.
 
 ## How it talks
 
@@ -210,12 +211,46 @@ terminal; a finished OpenChamber session has Reply. An item answered elsewhere
 
 A tile with Bitty's face (tap to talk), and a complication for the watch
 face: her face, her icon, or her icon and name. Both open her listening.
+Wear OS only.
+
+### On a watch running Android itself
+
+The same APK runs on standalone Android watches, those with Android 8.1 or
+newer instead of Wear OS (they install apps as a phone does). What differs:
+
+- **Opening her**: from the launcher, or as the assistant, which opens her
+  listening from whatever the watch's button gives the assistant (a long
+  press of Home, on most). Settings → Apps → Default apps → Assist app (or
+  Digital assistant app), where the watch's settings offer it, or over adb:
+
+  ```sh
+  adb shell cmd role add-role-holder android.app.role.ASSISTANT cool.bitty.watch   # Android 10 and newer
+  adb shell settings put secure assistant cool.bitty.watch/.BittyActivity           # Android 8.1 and 9
+  ```
+- **Her screen**: the status and navigation bars are hidden while she's
+  open (a swipe in from an edge shows them a moment), and she plays the face
+  export that fits the screen (`face/Face.kt`, `Face.fitting`): square, or
+  tall for a rectangular one. The pages turn without Wear OS's round
+  animation, which clips each page to a circle.
+- **No tile, complication, ongoing-activity chip or ambient clock**: those
+  are Wear OS's. A run with the wrist down still goes on in her foreground
+  service, with its notification.
+- **Listening all day** needs Android 10 (its Ogg Opus encoder); before
+  that, Settings → Listening says so and her name still works.
+- **Follow-ups** end when the arm drops, judged as if the watch is on the
+  left wrist: which wrist it's on is a Wear OS setting.
+- With a second language, telling the language of typed words takes
+  Android 10's language detector; before it, they count as English unless
+  they're in Devanagari.
 
 ## Faces
 
 The face isn't drawn here. `packages/face` exports its moods for a round
 screen to `app/src/main/assets/face/` (`--round`: the 32-cell face filling a
-circle, with no frame), and the app plays those frames as the site plays the
+circle, with no frame), for a square one to `face-square/`, and for a
+rectangular one, 1.2 times as tall as it is wide, to `face-tall/` (`--height
+38`: the glass grown to 38 rows, the face in its middle). The app plays the
+one closest to its screen's shape, as the site plays the
 panel: each cell an LED with a dark gap around it, 15 px on the watch. Bitty listens, thinks, speaks,
 asks and goes offline with moods made for the watch. A reply ends happy, in
 love when you thanked her (`Thanks.kt`), surprised on trouble, and sleepy when
@@ -270,7 +305,14 @@ the emulator in every adb command (`adb -s emulator-5554 …`): adb also
 connects to a real watch over wireless debugging when one is on the network.
 To type over adb, tap the keyboard's keys (`adb shell input tap …`): text
 sent with `adb shell input text` stays in the keyboard's own preview and
-never reaches the app's field, so ✓ finds it empty.
+never reaches the app's field, so ✓ finds it empty. (A phone keyboard, on
+a standalone watch's image, takes `input text`.)
+
+For a standalone Android watch, use plain Android images with a watch's
+screen: Android 8.1 (`system-images;android-27;default;x86_64`, the oldest
+Bitty runs on) at 320×385, and Android 10 (`android-29`) at 400×400, set in
+the AVD's `config.ini` (`hw.lcd.width`, `hw.lcd.height`, `hw.lcd.density=240`).
+Run them headless with `-gpu guest`: the default renderer crashed headless.
 
 ### Pairing
 

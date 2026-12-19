@@ -2,5 +2,9 @@
 <resources>
     <style name="Theme.Bitty" parent="@android:style/Theme.DeviceDefault">
         <item name="android:windowBackground">@android:color/black</item>
+        <!-- Wear OS's DeviceDefault has no title bar; a phone's, which a
+             watch running Android itself uses, has one -->
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
     </style>
 </resources>

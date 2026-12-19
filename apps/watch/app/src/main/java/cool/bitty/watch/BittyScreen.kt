@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.foundation.pager.HorizontalPager
+import androidx.wear.compose.foundation.pager.PagerState
 import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.material3.AnimatedPage
 import androidx.wear.compose.material3.AppScaffold
@@ -216,8 +218,10 @@ fun BittyScreen(
                     )
                     else -> HorizontalPagerScaffold(pagerState = pager) {
                         // keyed by what each page is, so its state follows it when the order changes
+                        // its page turn clips each page to a circle: on a screen that isn't round, none
+                        val round = LocalConfiguration.current.isScreenRound
                         HorizontalPager(state = pager, key = { pages.getOrElse(it) { SETTINGS } }) { page ->
-                            AnimatedPage(page, pager) {
+                            Paged(round, page, pager) {
                                 when (pages.getOrElse(page) { SETTINGS }) {
                                     FACE -> FacePage(talk, face, if (Pages.AGENTS in pages(talk)) waiting.items.size else 0, onTap = bitty::tap)
                                     Pages.CHAT -> ChatPage(talk, onTalk, onType = { open(Opened.Typing) })
@@ -246,6 +250,12 @@ fun BittyScreen(
 
 private const val FACE = "face"
 private const val SETTINGS = "settings"
+
+/** A page, turned as Wear OS turns them on a round screen. */
+@Composable
+private fun Paged(round: Boolean, page: Int, pager: PagerState, content: @Composable () -> Unit) {
+    if (round) AnimatedPage(page, pager, content = content) else content()
+}
 
 /** Her face, then the pages turned on in the user's order (those connected),
  * then settings; keyed by what each page is, so its state follows it when

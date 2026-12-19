@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.core.graphics.createBitmap
 
 /**
- * `cells` × `cells` pixels of `image` from `from()`, as the site paints the
+ * `cells` × `rows` pixels of `image` from `from()`, as the site paints the
  * panel: each pixel an LED, a square with rounded corners and a dark gap
  * around it, enlarged by the largest whole factor that fits and centred, moved
  * by `shift` screen pixels; a `round` image is cut to the circle it fills, so
@@ -33,26 +33,28 @@ fun LedImage(
     image: () -> ImageBitmap,
     cells: Int,
     modifier: Modifier = Modifier,
+    rows: Int = cells,
     from: () -> IntOffset = { IntOffset.Zero },
     shift: IntOffset = IntOffset.Zero,
     round: Boolean = false,
 ) {
     Spacer(
         modifier.drawWithCache {
-            val scale = maxOf(1, (minOf(size.width, size.height) / cells).toInt())
-            val side = cells * scale
-            val corner = IntOffset(((size.width - side) / 2).toInt(), ((size.height - side) / 2).toInt()) + shift
-            val gaps = ledGaps(cells, scale)
+            val scale = maxOf(1, minOf(size.width / cells, size.height / rows).toInt())
+            val width = cells * scale
+            val height = rows * scale
+            val corner = IntOffset(((size.width - width) / 2).toInt(), ((size.height - height) / 2).toInt()) + shift
+            val gaps = ledGaps(cells, rows, scale)
             val topLeft = Offset(corner.x.toFloat(), corner.y.toFloat())
-            val circle = Path().apply { addOval(Rect(topLeft, Size(side.toFloat(), side.toFloat()))) }
+            val circle = Path().apply { addOval(Rect(topLeft, Size(width.toFloat(), height.toFloat()))) }
             onDrawBehind {
                 fun leds() {
                     drawImage(
                         image = image(),
                         srcOffset = from(),
-                        srcSize = IntSize(cells, cells),
+                        srcSize = IntSize(cells, rows),
                         dstOffset = corner,
-                        dstSize = IntSize(side, side),
+                        dstSize = IntSize(width, height),
                         filterQuality = FilterQuality.None,
                     )
                     drawImage(gaps, topLeft = topLeft)
@@ -64,14 +66,13 @@ fun LedImage(
 }
 
 /** Black everywhere but a rounded square for each LED: the site's 14% gap. */
-private fun ledGaps(cells: Int, scale: Int): ImageBitmap {
-    val side = cells * scale
-    val bitmap = createBitmap(side, side)
+private fun ledGaps(cells: Int, rows: Int, scale: Int): ImageBitmap {
+    val bitmap = createBitmap(cells * scale, rows * scale)
     val canvas = AndroidCanvas(bitmap)
     canvas.drawColor(android.graphics.Color.BLACK)
     val clear = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) }
     val gap = scale * 0.14f
-    for (y in 0 until cells) {
+    for (y in 0 until rows) {
         for (x in 0 until cells) {
             canvas.drawRoundRect(
                 x * scale + gap / 2, y * scale + gap / 2,

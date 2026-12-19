@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Only Google Play filters by this: the APK installs on a standalone
+         watch running Android itself too, which doesn't have the feature (the
+         tile, complication and ongoing activity show only on Wear OS) -->
     <uses-feature android:name="android.hardware.type.watch" />
 
     <uses-permission android:name="android.permission.INTERNET" />

@@ -41,10 +41,23 @@ class ClockTest {
         val pixels = IntArray(size * size) { eye }
         pixels[16 * size + 16] = sweep
 
-        val ambient = Clock.ambient(pixels, size)
+        val ambient = Clock.ambient(pixels, size, round = true)
 
         assertEquals(0xFF88ABAF.toInt(), ambient[16 * size + 17]) // dimmed to 70%
         assertEquals(off, ambient[16 * size + 16])
         assertEquals(off, ambient[0]) // the corner, outside the round screen
+        // a square screen has its corners
+        assertEquals(0xFF88ABAF.toInt(), Clock.ambient(pixels, size, round = false)[0])
+    }
+
+    @Test
+    fun `a tall screen's clock is as tall as its tiles`() {
+        val tall = Manifest.parse(File("src/main/assets/face-tall/face.json").readText())
+        val tallSheet = ImageIO.read(File("src/main/assets/face-tall/${tall.clock!!.sheet}"))
+        val tallPixels = tallSheet.getRGB(0, 0, tallSheet.width, tallSheet.height, null, 0, tallSheet.width)
+        val frame = Clock.still(tall, tallPixels, tallSheet.width, LocalTime.of(10, 42))
+        assertEquals(tall.size * tall.rows, frame.size)
+        // the glass runs to the bottom row: nothing left unlit there
+        assertTrue(frame.takeLast(tall.size).all { it != 0xFF000000.toInt() })
     }
 }

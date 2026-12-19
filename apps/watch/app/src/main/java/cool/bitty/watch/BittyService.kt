@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.BatteryManager
+import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -134,7 +135,8 @@ class BittyService : Service() {
     }
 
     private fun goForeground(types: Int): Boolean = try {
-        startForeground(ID, notification(), types)
+        // types are Android 10's; before it, the manifest's alone
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) startForeground(ID, notification(), types) else startForeground(ID, notification())
         true
     } catch (e: RuntimeException) {
         Log.w(TAG, "can't go to the foreground now", e)
