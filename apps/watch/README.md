@@ -229,8 +229,11 @@ newer instead of Wear OS (they install apps as a phone does). What differs:
   ```
 - **Her screen**: the status and navigation bars are hidden while she's
   open (a swipe in from an edge shows them a moment), and she plays the face
-  export that fits the screen (`face/Face.kt`, `Face.fitting`): square, or
-  tall for a rectangular one. The pages turn without Wear OS's round
+  export that fills most of the screen in whole LEDs (`Face.fitting`):
+  square, or tall for a rectangular one. What's left of a screen that isn't
+  a multiple of the LEDs stays black at its edges, a few pixels as on Wear
+  OS screens that aren't 480 wide (13 at the sides and 23 above and below
+  on 410×502). The pages turn without Wear OS's round
   animation, which clips each page to a circle.
 - **No tile, complication, ongoing-activity chip or ambient clock**: those
   are Wear OS's. A run with the wrist down still goes on in her foreground
@@ -239,6 +242,11 @@ newer instead of Wear OS (they install apps as a phone does). What differs:
   that, Settings → Listening says so and her name still works.
 - **Follow-ups** end when the arm drops, judged as if the watch is on the
   left wrist: which wrist it's on is a Wear OS setting.
+- **Hearing and speaking** without the worker use what the watch has: its
+  speech recognition (Google's app brings it; without one she says she
+  can't listen, and typing works) and its text-to-speech engine. Before
+  Android 14 its recognizer can't switch between English and a second
+  language (Hindi excepted, which India's Hindi hears mixed).
 - With a second language, telling the language of typed words takes
   Android 10's language detector; before it, they count as English unless
   they're in Devanagari.
@@ -312,7 +320,9 @@ For a standalone Android watch, use plain Android images with a watch's
 screen: Android 8.1 (`system-images;android-27;default;x86_64`, the oldest
 Bitty runs on) at 320×385, and Android 10 (`android-29`) at 400×400, set in
 the AVD's `config.ini` (`hw.lcd.width`, `hw.lcd.height`, `hw.lcd.density=240`).
-Run them headless with `-gpu guest`: the default renderer crashed headless.
+Set the density to the one your watch reports (`adb shell wm density`); 240
+is what was used for the screenshots. Run them headless with `-gpu guest`:
+the default renderer crashed headless.
 
 ### Pairing
 

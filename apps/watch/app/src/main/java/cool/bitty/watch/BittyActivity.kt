@@ -97,9 +97,9 @@ class BittyActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // the screen remembers which ask it last showed the face for
         showFace = savedInstanceState?.getInt(SHOW_FACE) ?: 0
-        // Wear OS's alone: elsewhere there's no ambient mode, and the observer
-        // throws for want of Wear OS's library
-        if (packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)) {
+        // only with Wear OS's library, which the observer throws without: a
+        // watch running Android itself has no ambient mode for it anyway
+        if (packageManager.systemSharedLibraryNames.orEmpty().contains(WEARABLE_LIBRARY)) {
             lifecycle.addObserver(AmbientLifecycleObserver(this, ambientCallback))
         }
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -268,6 +268,7 @@ class BittyActivity : ComponentActivity() {
         const val CHAMBER = "chamber"
 
         private const val WAKE_MS = 3_000L
+        private const val WEARABLE_LIBRARY = "com.google.android.wearable"
         private const val SHOW_FACE = "show_face"
     }
 }

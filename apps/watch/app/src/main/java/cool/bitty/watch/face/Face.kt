@@ -10,7 +10,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlin.math.abs
 
 /** Bitty's moods, as `packages/face` exports them. The first five end a reply;
  * the rest show what Bitty is doing. */
@@ -131,11 +130,14 @@ class Face(val manifest: Manifest, private val assets: AssetManager, private val
          * which most end on. */
         private const val KEPT = 4
 
-        /** The export that fills a screen `width` by `height` pixels: on a
-         * round one the round export, otherwise the one closest to its shape. */
+        /** The export that fills most of a screen `width` by `height` pixels
+         * in whole LEDs, as [LedImage] draws it; on a round one, the round export. */
         fun fitting(exports: Map<String, Manifest>, round: Boolean, width: Int, height: Int): String =
             exports.filterValues { it.round == round }
-                .minBy { (_, manifest) -> abs(manifest.rows.toDouble() / manifest.size - height.toDouble() / width) }
+                .maxBy { (_, manifest) ->
+                    val led = minOf(width / manifest.size, height / manifest.rows)
+                    led * led * manifest.size * manifest.rows
+                }
                 .key
 
         /** Reads the manifest of the export that fits the screen and decodes

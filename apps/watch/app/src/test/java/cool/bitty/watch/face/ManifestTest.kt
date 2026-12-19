@@ -32,7 +32,7 @@ class ManifestTest {
     }
 
     @Test
-    fun `other screens play the export closest to their shape`() {
+    fun `other screens play the export that fills most of them in whole LEDs`() {
         assertEquals("face-square", Face.fitting(exports, round = false, width = 400, height = 400))
         assertEquals("face-square", Face.fitting(exports, round = false, width = 360, height = 380))
         // rectangular watches, 1.2 times as tall as wide

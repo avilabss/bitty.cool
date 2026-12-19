@@ -1,13 +1,14 @@
 import hashlib
 import importlib.util
 import json
+import math
 from datetime import datetime
 from pathlib import Path
 
 import pytest
 from PIL import Image, ImageChops
 
-from bitty_face import clock, export, palette
+from bitty_face import clock, export, palette, tokens
 from bitty_face.face import (
     BROWS_END,
     EYES_START,
@@ -149,21 +150,29 @@ def test_a_frame_is_its_glass_where_nothing_is_drawn() -> None:
 
 
 def lit(frame: Image.Image, behind: Image.Image) -> tuple[int, int, int, int]:
-    """Where `frame` is clearly brighter than its glass: the face's features."""
-    return (
-        ImageChops.difference(frame, behind).convert("L").point(lambda v: v > 40 and 255).getbbox()
-    )
+    """The box around what `frame` adds to its glass. Its faintest glow is
+    left out, so the box is the features'; any cutoff does, as long as the
+    frames compared use the same one."""
+    added = ImageChops.difference(frame, behind).convert("L")
+    return added.point(lambda v: v > 40 and 255).getbbox()
 
 
 def test_a_tall_glass_is_the_squares_with_plain_rows_in_its_middle() -> None:
-    # its light stays in its corners, however tall the screen
-    square, tall = glass(32), glass(32, 38)
-    assert tall.size == (32, 38)
-    top, bottom = (0, 0, 32, 16), (0, 32 - 12, 32, 32)
+    # its light stays in its corners, however tall the screen: the gloss comes
+    # down the left edge to the end of its curve, the sweep up the right edge
+    # to the end of its, and the rows between are the fill alone
+    size, height = 32, 38
+    square, tall = glass(size), glass(size, height)
+    assert tall.size == (size, height)
+    gloss = math.ceil(tokens.GLOSS_CURVE[-1][1] / UNITS * size)  # rows from the top
+    sweep = size - math.floor(tokens.SWEEP_CURVE[-1][1] / UNITS * size)  # from the bottom
+    top = (0, 0, size, gloss)
     assert tall.crop(top).tobytes() == square.crop(top).tobytes()
-    assert tall.crop((0, 38 - 12, 32, 38)).tobytes() == square.crop(bottom).tobytes()
-    middle = tall.crop((0, 16, 32, 38 - 12))
-    assert len(middle.getcolors()) == 1
+    assert (
+        tall.crop((0, height - sweep, size, height)).tobytes()
+        == square.crop((0, size - sweep, size, size)).tobytes()
+    )
+    assert len(tall.crop((0, gloss, size, height - sweep)).getcolors()) == 1
 
 
 def test_a_tall_screen_has_the_square_face_in_its_middle() -> None:

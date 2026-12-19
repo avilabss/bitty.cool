@@ -305,16 +305,19 @@ adb install-multiple bitty-watch.apk bitty-watch.dm</code
 							>adb install-multiple</code
 						>
 						over wireless debugging: the <a href={resolve('/docs/install')}>install guide</a> has the
-						way around it.
+						way around it, and the way onto a standalone Android watch older than Android 11, over its
+						cable.
 					</p>
 				</details>
 				<details>
 					<summary>Do I need a GPU?</summary>
 					<p>
 						No. Without the worker, the watch hears and speaks with its own speech recognition and
-						voices, and what Listen all day records waits on your server until you add one. With an
-						NVIDIA GPU (8 GB), she hears better, speaks with her own voice, and the day gets its
-						transcript. The worker can run on another machine than her server.
+						voices (a standalone Android watch has them only with Google’s app and a text-to-speech
+						engine installed; else you type to her), and what Listen all day records waits on your
+						server until you add one. With an NVIDIA GPU (8 GB), she hears better, speaks with her
+						own voice, and the day gets its transcript. The worker can run on another machine than
+						her server.
 					</p>
 				</details>
 				<details>

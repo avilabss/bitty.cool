@@ -113,12 +113,19 @@ jobs:
           printf '%s' "$BITTY_KEYSTORE_BASE64" | base64 -d > "$BITTY_KEYSTORE"
           ./gradlew assembleRelease
           rm "$BITTY_KEYSTORE"
-          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/bitty-watch.apk"
-          cp app/build/outputs/apk/release/baselineProfiles/0/app-release.dm "$RUNNER_TEMP/bitty-watch.dm"
+          out=app/build/outputs/apk/release
+          cp "$out/app-release.apk" "$RUNNER_TEMP/bitty-watch.apk"
+          # the baseline profile for an Android version, as the build's metadata
+          # lists them: Android 12 and newer (Wear OS 5 among them), and 9 to 11;
+          # Android 8.1 can't install one
+          profile() { jq -er --argjson api "$1" '.baselineProfiles[] | select(.minApi <= $api and $api <= .maxApi) | .baselineProfiles[0]' "$out/output-metadata.json"; }
+          cp "$out/$(profile 31)" "$RUNNER_TEMP/bitty-watch.dm"
+          cp "$out/$(profile 28)" "$RUNNER_TEMP/bitty-watch-android9.dm"
       - uses: softprops/action-gh-release@v2
         with:
           files: |
             ${{ runner.temp }}/bitty-watch.apk
             ${{ runner.temp }}/bitty-watch.dm
+            ${{ runner.temp }}/bitty-watch-android9.dm
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}

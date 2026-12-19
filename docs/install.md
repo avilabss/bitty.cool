@@ -137,9 +137,7 @@ Bitty ahead of time; without it, she's slow to open for days.
 
 On the watch: **Settings → About watch → Software**, tap **Software version**
 seven times to turn on developer options; then **Settings → Developer options
-→ Wireless debugging** on. (A standalone Android watch has them where a phone
-does: **Settings → About phone → Build number**, seven taps; then USB
-debugging over its cable, or Wireless debugging from Android 11.) Under **Pair new device** it shows an address,
+→ Wireless debugging** on. Under **Pair new device** it shows an address,
 port and code. On the computer, on the same Wi-Fi:
 
 ```sh
@@ -149,7 +147,8 @@ adb install-multiple bitty-watch.apk bitty-watch.dm
 ```
 
 On some watches `adb install-multiple` fails over wireless debugging; then
-push both and install from the watch's side:
+push both and install from the watch's side (on a standalone Android watch,
+with the `.dm` for its Android, as below):
 
 ```sh
 adb push bitty-watch.apk /data/local/tmp/base.apk
@@ -158,6 +157,20 @@ sid=$(adb shell pm install-create -r | sed -E 's/.*\[([0-9]+)\].*/\1/')
 adb shell pm install-write $sid base.apk /data/local/tmp/base.apk
 adb shell pm install-write $sid base.dm /data/local/tmp/base.dm
 adb shell pm install-commit $sid && adb shell rm /data/local/tmp/base.apk /data/local/tmp/base.dm
+```
+
+On a **standalone Android watch**, developer options are where a phone has
+them: **Settings → About phone → Build number**, seven taps. Wireless
+debugging needs Android 11, so on an older watch turn on **USB debugging**
+and connect its cable (or its charging cradle, if that carries data). Then
+install with the baseline profile for its Android: `bitty-watch.dm` on
+Android 12 and newer, `bitty-watch-android9.dm` on Android 9 to 11, and none
+on Android 8.1, which can't take one (Bitty runs, but is slow to open for a
+while):
+
+```sh
+adb install-multiple bitty-watch.apk bitty-watch-android9.dm   # Android 9 to 11
+adb install -r bitty-watch.apk                                 # Android 8.1
 ```
 
 To open Bitty by holding the watch's key, make it the assistant: **Settings →
@@ -193,6 +206,14 @@ Bitty asks for the microphone and notifications the first time she needs
 them. Say something: with an assistant connected she answers; without one, try a
 command ([connections.md](connections.md#machines-to-wake) adds machines to
 wake).
+
+A standalone Android watch hears and speaks with what it has: Bitty hears
+with the worker, or else with the watch's own speech recognition (Google's
+app brings it), and speaks with the worker, or else with its text-to-speech
+engine. Without either way to hear, she says she can't listen, and typing
+(the keyboard on her chat page) still works. Before Android 14 the watch's
+own recognizer hears only English, or Hindi mixed with it, not another
+second language; the worker hears them all.
 
 ## 6. Connect what you have
 

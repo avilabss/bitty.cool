@@ -862,7 +862,8 @@ class Bitty(private val app: Application) {
         if (theirs.paused != before.paused) return pausedChanged(theirs.paused, onScreen = shown)
         when {
             theirs.paused -> {}
-            theirs.ambient && !before.ambient ->
+            // through the gate: a watch that can't keep what it hears stays as it is
+            !before.ambient && MicGate.background(state.value).allDay ->
                 if (shown) BittyService.listen(app) else Alerts.message(app, "Bitty", "Open me to start listening all day.")
             !theirs.ambient && before.ambient -> BittyService.stopListening()
         }
