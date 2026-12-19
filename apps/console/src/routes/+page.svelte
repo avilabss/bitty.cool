@@ -106,7 +106,7 @@
 		</h1>
 		{#if paired === 0}
 			<p class="max-w-[52ch] text-muted-foreground">
-				Install Bitty on your Wear OS watch, then pair it here. Everything else starts from there.
+				Install Bitty on your watch, then pair it here. Everything else starts from there.
 			</p>
 			<div class="flex flex-wrap gap-2">
 				<Button href="{resolve('/settings')}#watches">Pair a watch</Button>

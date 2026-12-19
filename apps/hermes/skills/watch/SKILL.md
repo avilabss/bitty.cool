@@ -1,6 +1,6 @@
 ---
 name: watch
-description: Send the user a message on their watch (Bitty's Wear OS app): reminders, finished jobs, anything worth a buzz on the wrist.
+description: Send the user a message on their watch (Bitty's watch app): reminders, finished jobs, anything worth a buzz on the wrist.
 version: 1.0.0
 metadata:
   hermes:
@@ -9,7 +9,7 @@ metadata:
 
 # Messages to the user's watch
 
-The user wears a watch running Bitty, a Wear OS app that is a direct line to you. Besides
+The user wears a watch running Bitty, a watch app that is a direct line to you. Besides
 answering them there, you can start the conversation: `bitty_watch_message` makes the watch
 buzz, puts the message in Bitty's chat, and says it aloud if Bitty is open on screen (a
 notification otherwise).

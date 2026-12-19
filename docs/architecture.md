@@ -6,7 +6,7 @@ what each one is trusted with.
 
 ```text
    watch ──HTTPS──▶ Bitty's server ──▶ Hermes or OpenClaw      (the assistant)
- (Wear OS)            │    ▲      ──▶ the worker               (a GPU: hear, speak, the night)
+ (Wear OS/Android)    │    ▲      ──▶ the worker               (a GPU: hear, speak, the night)
  console ──HTTPS──▶   │    │      ──▶ OpenChamber              (coding agents)
  (browser)            │    │      ──▶ Home Assistant           (home commands)
                       │    ├────────── the assistant's plugin  (tools; runs approved commands)

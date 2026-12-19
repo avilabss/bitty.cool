@@ -100,8 +100,8 @@
 <section class="features" aria-labelledby="features-title" bind:this={section}>
 	<h2 id="features-title">What she does</h2>
 	<p class="lede">
-		Bitty is an app on your Wear OS watch and a server on a machine of yours. The watch is where you
-		talk to her; the server connects her to your assistant, your coding agents and your home.
+		Bitty is an app on your watch and a server on a machine of yours. The watch is where you talk to
+		her; the server connects her to your assistant, your coding agents and your home.
 	</p>
 
 	<div class="split">

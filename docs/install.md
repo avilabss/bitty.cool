@@ -23,8 +23,12 @@ It takes about half an hour, most of it on the watch.
   - a reverse proxy you run already.
 
   The watch talks only HTTPS, so a plain `http://` address won't pair.
-- **A Wear OS watch** on Wear OS 5 or newer (Android 14, API 34), and a
-  computer with `adb` ([Android SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools))
+- **A watch**: one on Wear OS 5 or newer (Android 14, API 34), or a
+  standalone Android watch, one running Android 8.1 or newer itself instead
+  of Wear OS (listening all day needs Android 10 there; the tile and
+  complication are Wear OS's; messages from Bitty need Google Play services
+  on it, or a UnifiedPush distributor, see `BITTY_PUSH_HOSTS` in
+  [configuration.md](configuration.md)). And a computer with `adb` ([Android SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools))
   on the same Wi-Fi, to install the app.
 - **Optional**: [Hermes Agent](https://github.com/NousResearch/hermes-agent)
   or [OpenClaw](https://github.com/openclaw/openclaw), which makes Bitty an
@@ -133,7 +137,9 @@ Bitty ahead of time; without it, she's slow to open for days.
 
 On the watch: **Settings → About watch → Software**, tap **Software version**
 seven times to turn on developer options; then **Settings → Developer options
-→ Wireless debugging** on. Under **Pair new device** it shows an address,
+→ Wireless debugging** on. (A standalone Android watch has them where a phone
+does: **Settings → About phone → Build number**, seven taps; then USB
+debugging over its cable, or Wireless debugging from Android 11.) Under **Pair new device** it shows an address,
 port and code. On the computer, on the same Wi-Fi:
 
 ```sh
@@ -160,6 +166,14 @@ watches also set **Settings → Advanced features → Customize keys → Home ke
 Press and hold → Assistant**, and keep the Google Assistant app installed if
 you remove apps from the watch: One UI Watch offers "Assistant" for the key
 only while it's there (it never runs; Bitty gets the key).
+
+On a standalone Android watch, Bitty opens from the launcher. To have its
+button open her, make her the assistant: **Settings → Apps → Default apps →
+Assist app** (or **Digital assistant app**) where the watch offers it, or
+over adb, `adb shell cmd role add-role-holder android.app.role.ASSISTANT
+cool.bitty.watch` (Android 10 and newer) or `adb shell settings put secure
+assistant cool.bitty.watch/.BittyActivity` (Android 8.1 and 9). Which press
+of which button opens the assistant is the watch's to say.
 
 ## 5. Pair the watch
 

@@ -17,8 +17,8 @@
 	const NEEDS = [
 		{
 			need: true,
-			name: 'A Wear OS watch',
-			what: 'On Wear OS 5 or newer (the watch’s Settings, About watch, Software says which).'
+			name: 'A watch',
+			what: 'On Wear OS 5 or newer (the watch’s Settings, About watch, Software says which), or a standalone Android watch on Android 8.1 or newer.'
 		},
 		{
 			need: true,
@@ -288,9 +288,11 @@ adb install-multiple bitty-watch.apk bitty-watch.dm</code
 				<details>
 					<summary>Which watches does she run on?</summary>
 					<p>
-						Wear OS 5 or newer (Android 14). Not an Apple Watch, and not a watch on another system
-						(Fitbit, Garmin, or Galaxy Watches before Wear OS). There’s no phone app: the watch
-						reaches her server however it’s online, through Wi-Fi, your phone or LTE.
+						Wear OS 5 or newer (Android 14), and standalone Android watches that run Android 8.1 or
+						newer themselves (listening all day needs Android 10 there). Not an Apple Watch, and not
+						a watch on another system (Fitbit, Garmin, or Galaxy Watches before Wear OS). There’s no
+						phone app: the watch reaches her server however it’s online, through Wi-Fi, your phone
+						or LTE.
 					</p>
 				</details>
 				<details>

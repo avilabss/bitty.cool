@@ -31,7 +31,7 @@
 	<figure class="map">
 		<div class="node watch">
 			<strong>Your watch</strong>
-			<span>Wear OS. Wi-Fi, your phone or LTE: anywhere it can reach her address.</span>
+			<span>Wear OS or Android. Wi-Fi, your phone or LTE: anywhere it can reach her address.</span>
 		</div>
 		<div class="wire" aria-hidden="true"><span>HTTPS</span></div>
 		<div class="home">
