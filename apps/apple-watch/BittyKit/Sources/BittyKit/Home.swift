@@ -296,12 +296,18 @@ public struct Server: Sendable {
     /// for it, or nil to drop them.
     public func register(_ home: Home, push: PushRegistration?) async throws {
         let fields: [String: Any?] = if let push {
-            ["apns": ["token": push.token, "environment": push.environment.rawValue],
+            ["apns": ["token": push.token, "environment": push.environment.rawValue, "topic": push.topic],
              "keys": ["p256dh": push.p256dh, "auth": push.auth]]
         } else {
             ["apns": NSNull()]
         }
         _ = try await call(post(home, "v1/push/register", jsonBody(fields)))
+    }
+
+    /// The messages the server kept for this watch that haven't expired:
+    /// APNs keeps only the newest push while a watch is away.
+    public func messages(_ home: Home, now: Date = .now) async throws -> [(id: String, pushed: Pushed)] {
+        try Pushed.kept(try await call(get(home, "v1/messages")), now: now)
     }
 
     // MARK: Requests
