@@ -166,11 +166,13 @@ and connect its cable (or its charging cradle, if that carries data). Then
 install with the baseline profile for its Android: `bitty-watch.dm` on
 Android 12 and newer, `bitty-watch-android9.dm` on Android 9 to 11, and none
 on Android 8.1, which can't take one (Bitty runs, but is slow to open for a
-while):
+while). Android uses a profile only when it's named as the APK is, so the
+Android 9 one is renamed first:
 
 ```sh
-adb install-multiple bitty-watch.apk bitty-watch-android9.dm   # Android 9 to 11
-adb install -r bitty-watch.apk                                 # Android 8.1
+mv bitty-watch-android9.dm bitty-watch.dm                       # Android 9 to 11
+adb install-multiple bitty-watch.apk bitty-watch.dm
+adb install -r bitty-watch.apk                                  # Android 8.1
 ```
 
 To open Bitty by holding the watch's key, make it the assistant: **Settings →

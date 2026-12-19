@@ -40,6 +40,9 @@ class ManifestTest {
         assertEquals("face-tall", Face.fitting(exports, round = false, width = 410, height = 502))
         // wider than tall: the square, never stretched
         assertEquals("face-square", Face.fitting(exports, round = false, width = 480, height = 400))
+        // a little taller than wide, but the square fills more of it in whole
+        // LEDs (320 by 320 against 288 by 342), though the tall is nearer its shape
+        assertEquals("face-square", Face.fitting(exports, round = false, width = 320, height = 360))
     }
 
     @Test
