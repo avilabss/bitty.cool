@@ -20,7 +20,7 @@ that should reach them away from their desk. Don't use it to answer them while t
 to you from the watch: that reply already goes there.
 
 Write it like a watch reply: one or two short spoken sentences first; details, if any, after a
-blank line. At most 2,400 bytes of UTF-8 (about 2,400 letters of English, 800 of Devanagari). `title` is optional (Bitty when left out).
+blank line. At most 2,300 bytes of UTF-8 (about 2,300 letters of English, 760 of Devanagari). `title` is optional (Bitty when left out).
 
 ## When it fails
 

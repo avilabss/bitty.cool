@@ -43,8 +43,9 @@ to pair (closed unless the console opened it).
 
 - `GET /v1/hello`: `{"version", "protocols", "watch", "connected": {"hermes",
   "assistant", "openchamber", "agents", "home_assistant", "worker", "listening",
-  "commands_runner"}, "push"}`, `push` being `{"vapid"}`, the server's VAPID
-  public key (base64url, 65 bytes) the watch registers for Web Push with.
+  "commands_runner"}, "push"}`, `push` being `{"vapid", "apns"}`: the server's
+  VAPID public key (base64url, 65 bytes) the watch registers for Web Push
+  with, and whether it has an APNs key, for an Apple Watch.
   `agents`: OpenChamber or a computer is connected, so the watch has its
   Agents page.
   `assistant` is `"hermes"`, `"openclaw"` or null; `hermes` is true while any
@@ -53,7 +54,14 @@ to pair (closed unless the console opened it).
   the watch's push service reaches it (https, on a host in `BITTY_PUSH_HOSTS`)
   and its RFC 8291 keys; `{"endpoint": null}` drops it. 400 for anything else,
   including an older app's Firebase `{"token"}` (the console then says to
-  update the watch app).
+  update the watch app). An Apple Watch sends `{"apns": {"token", "environment",
+  "topic"}, "keys": {"p256dh", "auth"}}` instead: its APNs device token (hex),
+  `sandbox` or `production`, and the app's bundle id; `{"apns": null}` drops
+  it, and a server without an APNs key answers 400.
+- `GET /v1/messages`: an Apple Watch's messages that haven't expired, `{"messages":
+  [{"msg", "exp", "kind", "title", "text"}]}`, as their pushes said them. APNs
+  keeps only the newest push while a watch is away, so the watch asks when Bitty
+  opens and drops those it has seen by `msg`. Kept in the server's memory only.
 - `GET /v1/commands`: the commands' phrases, Bitty's proposals, and how a home
   command starts. `POST /v1/commands/run` `{"id"}` runs one and gives
   `{"reply"}`; `approve`, `remove`, `enable` and `update` (phrases only) change
@@ -107,7 +115,7 @@ to pair (closed unless the console opened it).
 
 `connected` (what's connected, as in the watch's hello: the plugin offers its
 OpenChamber tools only when OpenChamber is), `notify` (a message to every
-paired watch, at most 2,400 bytes of UTF-8: 413 past that), `commands/propose`,
+paired watch, at most 2,300 bytes of UTF-8: 413 past that), `commands/propose`,
 `commands/next?wait=` (the next approved command to run, a long poll) and
 `commands/{job}/done`, `voices/name`, `days`, `days/{day}`, `days/{day}/note`
 (PUT), and `chamber/items`, `chamber/answer` (what waits, OpenChamber's and the

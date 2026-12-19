@@ -291,7 +291,13 @@ async def test_a_registration_on_a_host_no_longer_allowed_is_shown_as_blocked(
     assert [w["push"] for w in listed["watches"]] == ["blocked"]
 
     said = []
-    config = SimpleNamespace(state_dir=state, push_hosts=["push.example.org"])
+    config = SimpleNamespace(
+        state_dir=state,
+        push_hosts=["push.example.org"],
+        apns_key_file=None,
+        apns_key_id=None,
+        apns_team_id=None,
+    )
     doctor._registrations(lambda mark, what, detail="": said.append((mark, detail)), config)
     assert [mark for mark, _ in said] == [doctor.BAD]
     assert "BITTY_PUSH_HOSTS" in said[0][1]
@@ -335,7 +341,7 @@ async def test_an_old_push_s_answer_leaves_a_new_registration_be(make, service, 
 async def test_a_watch_registers_its_endpoint_and_the_key_is_in_hello(make, state, watches):
     client = await make(push=Push(Key(state / "push_key.pem"), watches))
     told = await (await client.get("/v1/hello", headers=AUTH)).json()
-    assert told["push"] == {"vapid": Key(state / "push_key.pem").public}
+    assert told["push"] == {"vapid": Key(state / "push_key.pem").public, "apns": False}
     route = "/v1/push/register"
     assert (await client.post(route, json=registration())).status == 401
     bad = registration("https://192.0.2.1/x")

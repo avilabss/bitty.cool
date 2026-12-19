@@ -21,6 +21,7 @@ offered. `bitty-server doctor` checks what's set.
 | `BITTY_CONSOLE_PASSWORD_FILE` | none | The console's password, as a hash; `bitty-server password` sets it. Without it, no one can log in. |
 | `BITTY_TRUSTED_PROXIES` | none | The reverse proxies in front of the server, as CIDRs. Only they may say who's behind them, for the login limits and pairing. |
 | `BITTY_CLIENT_ADDRESS_HEADER` | `X-Forwarded-For` | The header they say it in; `CF-Connecting-IP` behind Cloudflare. |
+| `BITTY_APNS_KEY_FILE`, `BITTY_APNS_KEY_ID`, `BITTY_APNS_TEAM_ID` | none | For an Apple Watch: the APNs auth key (a `.p8` file) of the Apple Developer team you build the watch app with, its 10-character key id and the team's 10-character id, all three or none ([apple-watch.md](apple-watch.md)). Messages go through Apple's push service sealed as Web Push seals them, so Apple sees when and how big, never what's said; the server keeps an Apple Watch's messages in memory until they expire, for it to fetch when Bitty opens (APNs keeps only the newest push while a watch is away). |
 | `BITTY_PUSH_HOSTS` | `fcm.googleapis.com` | The push services a watch may register its Web Push endpoint at, comma-separated hosts (`host:port` for a port other than 443). Google's, through Play services on the watch, is the default; add a UnifiedPush distributor's server, such as a self-hosted ntfy, for a watch without Play services. The server posts only to these, over HTTPS, and never follows a redirect, so a watch can't make it post into your network. |
 
 ## Docker Compose

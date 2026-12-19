@@ -52,7 +52,9 @@ standard Web Push: each watch registers an endpoint with its push service
 server seals each message for that watch and signs it with a key it made for
 this alone. OpenChamber's new items and a settings change on the console reach
 the watch the same way. There's no project or account to set up, and no relay
-of Bitty's in between.
+of Bitty's in between. An Apple Watch gets the same sealed messages through
+Apple's push service, signed with the APNs key of your own Apple Developer
+team ([apple-watch.md](apple-watch.md)); Apple sees when, never what.
 
 ## The assistant: Hermes or OpenClaw
 

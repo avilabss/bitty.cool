@@ -47,7 +47,7 @@ curl -fsS https://bitty.example/v1/connector/notify \
 ```
 
 The watch buzzes and shows it in the chat, and says it aloud when Bitty is on
-screen. The text is at most 2,400 bytes of UTF-8 (a 413 says when it's more):
+screen. The text is at most 2,300 bytes of UTF-8 (a 413 says when it's more):
 the message is sealed for each watch and has to fit one push.
 
 ## Another assistant
