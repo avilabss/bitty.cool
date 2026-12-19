@@ -340,3 +340,19 @@ async def test_an_answer_after_the_watch_was_unpaired_keeps_nothing(make, state,
     held.let_go.set()
     await sending
     assert pusher._kept == {}
+
+
+async def test_registering_again_meanwhile_keeps_what_was_sent(make, state, watches, team_key):
+    held = HeldFirst()
+    client, _, watch = await with_apple_watch(
+        make, state, watches, team_key, httpx.MockTransport(held)
+    )
+    pusher = client.server.app[server.PUSH]
+    sending = asyncio.create_task(pusher.send(client.server.app[server.SESSION], "Bitty", "Kept."))
+    while held.seen < 1:
+        await asyncio.sleep(0)
+    # Bitty opened: the same watch, the same token and keys, registered anew
+    watches.register_push(watch, push.apple_subscription(REGISTRATION, pusher.clock() + 5, TOPIC))
+    held.let_go.set()
+    await sending
+    assert [m["text"] for m in pusher.kept(watch)] == ["Kept."]

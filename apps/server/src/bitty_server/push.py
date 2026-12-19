@@ -452,9 +452,10 @@ class Push:
             )
             if answer.status == 200:
                 registered = await asyncio.to_thread(self._watches.push_registrations)
-                # only while the watch is still registered as it was sent to:
-                # one unpaired meanwhile (and purged) gets nothing back
-                if told["kind"] == "message" and registered.get(watch) == sub:
+                # only while the watch is still registered where it was sent:
+                # one unpaired meanwhile (and purged) gets nothing back. When it
+                # registered doesn't count: it registers again each time Bitty opens
+                if told["kind"] == "message" and _delivery(registered.get(watch)) == _delivery(sub):
                     self._keep(watch, push.order, told["exp"], push.plain)
                 await asyncio.to_thread(self._watches.push_answered, watch, None, sub)
                 return
@@ -474,6 +475,11 @@ class Push:
                 await asyncio.to_thread(self._watches.push_answered, watch, answer.status, sub)
             log.warning("APNs answered %d (%s) for a watch", answer.status, answer.reason)
             raise RuntimeError(f"APNs answered {answer.status}: {answer.reason}")
+
+
+def _delivery(sub: dict | None) -> dict | None:
+    """Where a registration delivers, and to whom: all of it but when it came."""
+    return None if sub is None else {k: v for k, v in sub.items() if k != "since"}
 
 
 def _wait(retry_after: str | None, otherwise: float) -> float:
