@@ -17,7 +17,8 @@ struct RootView: View {
             PairingView()
         } else if let approval = bitty.approval {
             // a new request starts afresh (More folded again)
-            ApprovalView(approval: approval).id(approval.requestId)
+            ApprovalView(approval: approval, run: bitty.approvalRun)
+                .id(ApprovalView.Shown(run: bitty.approvalRun, request: approval.requestId, generation: approval.generation, description: approval.description))
         } else {
             TabView(selection: $page) {
                 FacePage(open: { page = Pages.agents }).tag("face")
@@ -180,7 +181,16 @@ private struct Bubble: View {
 struct ApprovalView: View {
     @Environment(Bitty.self) private var bitty
     var approval: RunEvent.Approval
+    var run: String?
     @State private var more = false
+
+    /// Which request is up: a new one, even with the same id, is a new view.
+    struct Shown: Hashable {
+        var run: String?
+        var request: String?
+        var generation: Int?
+        var description: String
+    }
 
     var body: some View {
         ScrollView {
@@ -197,11 +207,11 @@ struct ApprovalView: View {
                 }
                 // one answer at a time: the buttons wait while one is on its way
                 Group {
-                    if approval.offered.contains("once") { Button("Allow once") { bitty.approve(approval, "once") }.tint(Colours.violet) }
-                    if approval.offered.contains("deny") { Button("Deny", role: .destructive) { bitty.approve(approval, "deny") } }
+                    if approval.offered.contains("once") { Button("Allow once") { bitty.approve(approval, run: run, "once") }.tint(Colours.violet) }
+                    if approval.offered.contains("deny") { Button("Deny", role: .destructive) { bitty.approve(approval, run: run, "deny") } }
                     if approval.offered.contains("session") {
                         if more {
-                            Button("Allow this session") { bitty.approve(approval, "session") }
+                            Button("Allow this session") { bitty.approve(approval, run: run, "session") }
                         } else {
                             Button("More") { more = true }.buttonStyle(.bordered)
                         }

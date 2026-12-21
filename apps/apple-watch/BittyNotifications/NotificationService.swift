@@ -27,7 +27,9 @@ final class NotificationService: UNNotificationServiceExtension {
             content.title = title
             content.body = text
             content.categoryIdentifier = "message"
-            _ = Inbox.add(message: id, title: title, text: text)
+            // not kept (the chat unwritable): not noted seen either, so
+            // the app's catch-up adds it when Bitty opens
+            _ = try? Inbox.add(message: id, title: title, text: text)
         case .item(let item, let ref, let title, let text):
             content.title = title
             content.body = text

@@ -10,22 +10,22 @@ import Testing
         return ChatFile(url: dir.appendingPathComponent("chat.json"), kept: kept)
     }
 
-    @Test func aMessageShowsOnceHoweverOftenItArrives() {
+    @Test func aMessageShowsOnceHoweverOftenItArrives() throws {
         let chat = file()
-        #expect(chat.add(message: "m1", title: "Bitty", text: "Hello."))
-        #expect(!chat.add(message: "m1", title: "Bitty", text: "Hello."))
-        #expect(chat.add(message: "m2", title: "Backups", text: "Done."))
-        #expect(chat.lines().map(\.text) == ["Hello.", "Backups\n\nDone."])
+        #expect(try chat.add(message: "m1", title: "Bitty", text: "Hello."))
+        #expect(try !chat.add(message: "m1", title: "Bitty", text: "Hello."))
+        #expect(try chat.add(message: "m2", title: "Backups", text: "Done."))
+        #expect(try chat.lines().map(\.text) == ["Hello.", "Backups\n\nDone."])
         // cleared: a message fetched again stays gone
-        chat.clear()
-        #expect(!chat.add(message: "m1", title: "Bitty", text: "Hello."))
-        #expect(chat.lines().isEmpty)
+        try chat.clear()
+        #expect(try !chat.add(message: "m1", title: "Bitty", text: "Hello."))
+        #expect(try chat.lines().isEmpty)
     }
 
-    @Test func onlyTheNewestLinesAreKept() {
+    @Test func onlyTheNewestLinesAreKept() throws {
         let chat = file(kept: 3)
-        for i in 1...5 { chat.append(Line(mine: true, text: "\(i)")) }
-        #expect(chat.lines().map(\.text) == ["3", "4", "5"])
+        for i in 1...5 { try chat.append(Line(mine: true, text: "\(i)")) }
+        #expect(try chat.lines().map(\.text) == ["3", "4", "5"])
     }
 
     /// The app appending its answer while the extension adds messages (and
@@ -37,13 +37,41 @@ import Testing
         DispatchQueue.concurrentPerform(iterations: 60) { i in
             let chat = ChatFile(url: url)
             if i.isMultiple(of: 2) {
-                chat.append(Line(mine: true, text: "line \(i)"))
+                try! chat.append(Line(mine: true, text: "line \(i)"))
             } else {
-                _ = chat.add(message: "m\(i % 10)", title: "Bitty", text: "message \(i % 10)")
+                _ = try! chat.add(message: "m\(i % 10)", title: "Bitty", text: "message \(i % 10)")
             }
         }
-        let texts = ChatFile(url: url).lines().map(\.text)
+        let texts = try! ChatFile(url: url).lines().map(\.text)
         #expect(texts.filter { $0.hasPrefix("line ") }.count == 30)
         #expect(texts.filter { $0.hasPrefix("message ") }.sorted() == ["message 1", "message 3", "message 5", "message 7", "message 9"])
+    }
+
+    /// A chat that can't be read isn't taken as empty: adding to it fails and
+    /// leaves it as it was, rather than replacing it with one line. Clearing
+    /// still empties it.
+    @Test func anUnreadableChatIsNeverOverwrittenByAnAddition() throws {
+        let chat = file()
+        try Data("not a chat".utf8).write(to: chat.url)
+        #expect(throws: (any Error).self) { try chat.append(Line(mine: true, text: "Hi.")) }
+        #expect(throws: (any Error).self) { try chat.add(message: "m1", title: "Bitty", text: "Hello.") }
+        #expect(try Data(contentsOf: chat.url) == Data("not a chat".utf8))
+        try chat.clear()
+        #expect(try chat.lines().isEmpty)
+    }
+
+    @Test func aChatWhereNothingCanBeWrittenThrows() {
+        let chat = ChatFile(url: URL(fileURLWithPath: "/nonexistent-\(UUID().uuidString)/chat.json"))
+        #expect(throws: (any Error).self) { try chat.append(Line(mine: true, text: "Hi.")) }
+    }
+
+    /// A message already seen changes nothing, so the file isn't written again.
+    @Test func aMessageSeenAgainLeavesTheFileAlone() throws {
+        let chat = file()
+        _ = try chat.add(message: "m1", title: "Bitty", text: "Hello.")
+        let written = try FileManager.default.attributesOfItem(atPath: chat.url.path)[.modificationDate] as? Date
+        Thread.sleep(forTimeInterval: 0.05)
+        _ = try chat.add(message: "m1", title: "Bitty", text: "Hello.")
+        #expect(try FileManager.default.attributesOfItem(atPath: chat.url.path)[.modificationDate] as? Date == written)
     }
 }

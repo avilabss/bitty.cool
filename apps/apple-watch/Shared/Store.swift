@@ -111,8 +111,10 @@ enum Inbox {
         return .applicationSupportDirectory
     }
 
-    static func lines() -> [Line] { file.lines() }
-    static func append(_ line: Line) -> [Line] { file.append(line) }
-    static func add(message id: String, title: String, text: String) -> Bool { file.add(message: id, title: title, text: text) }
-    static func clear() { file.clear() }
+    static func lines() throws -> [Line] { try file.lines() }
+    static func append(_ line: Line) throws -> [Line] { try file.append(line) }
+    static func add(message id: String, title: String, text: String) throws -> Bool {
+        try file.add(message: id, title: title, text: text)
+    }
+    static func clear() throws { try file.clear() }
 }
