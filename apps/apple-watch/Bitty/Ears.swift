@@ -20,7 +20,7 @@ final class Ears {
     func listen(waitForSpeech: TimeInterval) async -> Data? {
         guard await AVAudioApplication.requestRecordPermission() else { return nil }
         do {
-            try Audio.activate()
+            try await Audio.activate(listening: true)
             let input = engine.inputNode
             let format = input.outputFormat(forBus: 0)
             guard let target = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: Self.rate, channels: 1, interleaved: true),
@@ -176,12 +176,15 @@ private final class Capture: @unchecked Sendable {
     }
 }
 
-/// The audio session, shared by listening and speaking, so neither switches
-/// it under the other.
+/// The audio session: with the microphone while she listens, without it
+/// while she only speaks (she never does both at once). Made active off the
+/// main actor: activating waits on the audio server, and on the main actor
+/// that froze her face mid-answer.
 enum Audio {
-    static func activate() throws {
+    @concurrent
+    static func activate(listening: Bool) async throws {
         let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.playAndRecord, mode: .default)
+        try session.setCategory(listening ? .playAndRecord : .playback, mode: listening ? .default : .spokenAudio)
         try session.setActive(true)
     }
 }

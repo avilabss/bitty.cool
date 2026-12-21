@@ -57,7 +57,7 @@ final class Voice: NSObject {
     }
 
     private func speak(_ part: Part) async {
-        try? Audio.activate()
+        try? await Audio.activate(listening: false)
         if let worker = part.worker, let pcm = try? await worker.server.say(worker.home, text: part.text, voice: worker.voice) {
             await play(pcm)
             return
