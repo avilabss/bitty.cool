@@ -40,28 +40,38 @@ final class AppDelegate: NSObject, WKApplicationDelegate, UNUserNotificationCent
     /// A background push (a nudge): what it says changed is fetched again.
     @MainActor
     func didReceiveRemoteNotification(_ userInfo: [AnyHashable: Any]) async -> WKBackgroundFetchResult {
-        await bitty.pushed(userInfo)
+        await bitty.pushed(Arrived(userInfo))
         return .newData
     }
 
+    // The two below are called off the main actor: what's needed of the
+    // notification is read there, and only that is handed to Bitty.
+
     /// A push while she's on screen: watchOS shows nothing unless this says
     /// so, and she says it herself instead, as if she'd been told in person.
-    @MainActor
-    func userNotificationCenter(
+    nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter, willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
         let content = notification.request.content
-        await bitty.pushed(content.userInfo)
-        if content.categoryIdentifier == "message" { bitty.announce(title: content.title, text: content.body) }
+        let push = Arrived(content.userInfo)
+        let said = content.categoryIdentifier == "message" ? (title: content.title, text: content.body) : nil
+        await onScreen(push, said: said)
         return []
+    }
+
+    private func onScreen(_ push: Arrived, said: (title: String, text: String)?) async {
+        await bitty.pushed(push)
+        if let said { bitty.announce(title: said.title, text: said.text) }
     }
 
     /// A notification tapped: its message is in the chat already; an item
     /// opens the Agents page.
-    @MainActor
-    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        let info = response.notification.request.content.userInfo
-        await bitty.pushed(info)
-        if info["chamber"] != nil { bitty.opening = "agents" }
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        await tapped(Arrived(response.notification.request.content.userInfo))
+    }
+
+    private func tapped(_ push: Arrived) async {
+        await bitty.pushed(push)
+        if push.chamber { bitty.opening = "agents" }
     }
 }

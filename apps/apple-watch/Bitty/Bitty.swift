@@ -527,14 +527,14 @@ final class Bitty {
     /// A push in the app: still sealed (a background one, or one the
     /// extension didn't get to), or opened by the extension already, its
     /// message in the chat.
-    func pushed(_ userInfo: [AnyHashable: Any]) async {
-        if let sealed = Pushed.sealed(in: userInfo), let keys = PushKeyStore.load(),
+    func pushed(_ push: Arrived) async {
+        if let sealed = push.sealed, let keys = PushKeyStore.load(),
            let plain = keys.open(sealed), let opened = Pushed.parse(plain, now: .now) {
             return receive(opened.id, opened.pushed)
         }
-        if userInfo["msg"] != nil {
+        if push.opened {
             chat = Inbox.lines()
-            if userInfo["chamber"] != nil { await refreshAgents() }
+            if push.chamber { await refreshAgents() }
             return
         }
         // a background push carries little: only the newest survives, so
@@ -590,5 +590,22 @@ final class Bitty {
         #else
             false
         #endif
+    }
+}
+
+/// What a push carried, read where it arrived: a notification's `userInfo`
+/// can't cross to the main actor itself.
+struct Arrived: Sendable {
+    /// still sealed: a background push, or one the extension didn't open
+    let sealed: Data?
+    /// opened by the extension: its message is in the inbox
+    let opened: Bool
+    /// about one of OpenChamber's items
+    let chamber: Bool
+
+    init(_ userInfo: [AnyHashable: Any]) {
+        sealed = Pushed.sealed(in: userInfo)
+        opened = userInfo["msg"] != nil
+        chamber = userInfo["chamber"] != nil
     }
 }

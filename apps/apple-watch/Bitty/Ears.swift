@@ -7,9 +7,10 @@ import Foundation
 /// as listening starts: watchOS has no voice detector of its own to ask.
 @MainActor
 final class Ears {
-    static let rate = 16_000.0
+    // nonisolated: the capture reads them on the audio thread
+    nonisolated static let rate = 16_000.0
     /// the worker takes 30 s at most
-    static let longest = 30.0
+    nonisolated static let longest = 30.0
 
     private let engine = AVAudioEngine()
     private var capture: Capture?
@@ -44,8 +45,6 @@ final class Ears {
     nonisolated private static func tap(
         _ capture: Capture, _ converter: AVAudioConverter, _ target: AVAudioFormat
     ) -> AVAudioNodeTapBlock {
-        nonisolated(unsafe) let converter = converter
-        nonisolated(unsafe) let target = target
         return { buffer, _ in capture.take(buffer, converter: converter, target: target) }
     }
 

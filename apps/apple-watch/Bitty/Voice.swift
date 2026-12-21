@@ -94,7 +94,7 @@ final class Voice: NSObject {
 
     /// The player's completion, made outside the main actor: it's called on
     /// the audio thread.
-    nonisolated private static func played(_ voice: Voice) -> AVAudioPlayerNodeCompletionHandler {
+    nonisolated private static func played(_ voice: Voice) -> @Sendable (AVAudioPlayerNodeCompletionCallbackType) -> Void {
         { _ in Task { @MainActor in voice.said() } }
     }
 

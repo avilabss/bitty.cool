@@ -77,7 +77,7 @@ private struct Picture: View {
     }
 
     // read once; an image never changes after it's made
-    nonisolated(unsafe) static let frame: (CGImage, Int)? = {
+    static let frame: (CGImage, Int)? = {
         guard let manifestURL = Bundle.main.url(forResource: "face", withExtension: "json", subdirectory: "face"),
               let manifest = (try? Data(contentsOf: manifestURL)).flatMap({ try? FaceManifest.parse($0) }),
               let loop = manifest.loop(.idle),

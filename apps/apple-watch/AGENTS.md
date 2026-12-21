@@ -15,7 +15,7 @@ A watch-only SwiftUI app for watchOS 10 and newer that talks to the user's own B
 - `BittyNotifications/`: the notification service extension that opens each push.
 - `BittyWidgets/`: the complication.
 - `Shared/`: what the app and the extension share (the keychain, the chat in the App Group).
-- `project.yml`: the source of `Bitty.xcodeproj` (XcodeGen). Change it, run `xcodegen`, commit both.
+- `project.yml`: the source of `Bitty.xcodeproj` (XcodeGen). Change it, run `xcodegen`, commit both. A folder two targets build (`Shared`) is listed plainly in each: given a `group:` of its own name, XcodeGen loops forever at "Generating project".
 - `Config/`: build settings; the user's team and bundle id in `Local.xcconfig`, which Git ignores.
 
 ## Rules

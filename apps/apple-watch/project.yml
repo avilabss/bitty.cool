@@ -5,7 +5,6 @@ name: Bitty
 options:
   deploymentTarget:
     watchOS: "10.0"
-  createIntermediateGroups: true
 configFiles:
   Debug: Config/Debug.xcconfig
   Release: Config/Release.xcconfig
@@ -46,8 +45,7 @@ targets:
     platform: watchOS
     sources:
       - BittyNotifications
-      - path: Shared
-        group: Shared
+      - Shared
     dependencies:
       - package: BittyKit
     settings:
