@@ -109,8 +109,9 @@ async def _check(config: Config) -> int:
 
 
 def _apns(config: Config) -> tuple[str, str, str]:
-    """Whether Apple Watches can be sent to: the APNs key, its id and the
-    team's, all three or none, and a provider token signed with them."""
+    """Whether Apple Watches can be sent to: the APNs key, its id, the
+    team's and the app's bundle id, all four or none, and a provider token
+    signed with them."""
     given = [config.apns_key_file, config.apns_key_id, config.apns_team_id, config.apns_topic]
     if not any(given):
         return OFF, "APNs", "not set up (only for Apple Watches)"
