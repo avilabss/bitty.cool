@@ -229,7 +229,8 @@ final class Bitty {
         await refreshAgents()
         await fetchMessages()
         await refreshCommands()
-        if still(home), let run = defaults.string(forKey: "run"), self.run == nil { resume(run) }
+        // only while she's free: a question asked meanwhile is the newer exchange
+        if still(home), !busy, let run = defaults.string(forKey: "run"), self.run == nil { resume(run) }
     }
 
     private func learned(_ found: Connected) {
@@ -271,8 +272,9 @@ final class Bitty {
             if !followUp { dictating = true }
             return
         }
+        // busy from now, not from when the task starts: nothing else starts meanwhile
+        stage = .listening
         exchange = Task {
-            stage = .listening
             mood = .listening
             caption = followUp ? "" : "Listening…"
             // a follow-up isn't asked for: a short wait, so silence after an
@@ -308,6 +310,8 @@ final class Bitty {
     func ask(_ words: String) {
         let trimmed = words.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, home != nil, !busy else { return }
+        // busy from now, not from when the task starts: nothing else starts meanwhile
+        stage = .thinking
         exchange = Task { await answer(trimmed, heardAs: nil, followUp: false) }
     }
 
@@ -358,8 +362,9 @@ final class Bitty {
             defaults.set(followUp, forKey: "runOverheard")
             try await follow(run, language: language, thanked: thanked, overheard: followUp ? words : nil)
         } catch {
-            // stopped: stop() let it go, and a newer exchange may be under way
-            guard !Task.isCancelled else { return }
+            // stopped (stop() let it go), or this run left for another: a newer
+            // exchange may be under way, and its state isn't this one's to reset
+            guard !Task.isCancelled, self.run == nil || self.run == started else { return }
             // the stream and the stored outcome out of reach for its minute:
             // the run is let go, not picked up at the next opening
             if let started { ended(started) }
@@ -495,7 +500,7 @@ final class Bitty {
             do {
                 try await follow(run, language: language, thanked: false, overheard: overheard ? "" : nil)
             } catch {
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, self.run == run else { return }
                 heldBack = nil
                 ended(run)
                 rest()
@@ -740,8 +745,10 @@ final class Bitty {
             serverKnows = remote.knows
             pending = WatchSettings.unsent(pending, after: sent)
             defaults.set(Self.encodePending(pending), forKey: "pending")
-            if apply(remote.settings.with(pending)) { await Self.clearAgentNotifications() }
+            let agentsOff = apply(remote.settings.with(pending))
+            // kept before the wait below, while this server is still the one paired
             defaults.set(try? JSONEncoder().encode(remote.settings), forKey: "settings")
+            if agentsOff { await Self.clearAgentNotifications() }
         } catch {
             // home out of reach: the watch's own changes wait, and win when they go
         }
