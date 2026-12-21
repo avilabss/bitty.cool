@@ -98,6 +98,9 @@ struct FacePage: View {
 struct ChatPage: View {
     @Environment(Bitty.self) private var bitty
     @State private var typed = ""
+    // each question sent: a new field, since watchOS's keeps showing what was
+    // typed after `typed` is cleared
+    @State private var sent = 0
     @FocusState private var typing: Bool
 
     var body: some View {
@@ -119,7 +122,9 @@ struct ChatPage: View {
                             .onSubmit {
                                 bitty.ask(typed)
                                 typed = ""
+                                sent += 1
                             }
+                            .id(sent)
                     }
                     .disabled(bitty.busy)
                     .id("bottom")
