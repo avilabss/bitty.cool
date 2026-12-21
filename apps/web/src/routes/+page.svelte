@@ -290,9 +290,10 @@ adb install-multiple bitty-watch.apk bitty-watch.dm</code
 					<p>
 						Wear OS 5 or newer (Android 14), and standalone Android watches that run Android 8.1 or
 						newer themselves (listening all day needs Android 10 there; new, and so far run only on
-						emulators). Not an Apple Watch yet, and not a watch on another system (Fitbit, Garmin,
-						or Galaxy Watches before Wear OS). There’s no phone app: the watch reaches her server
-						however it’s online, through Wi-Fi, your phone or LTE.
+						emulators). An Apple Watch only if you build her app yourself in Xcode (new, and so far
+						run only on the simulator). Not a watch on another system (Fitbit, Garmin, or Galaxy
+						Watches before Wear OS). There’s no phone app: the watch reaches her server however it’s
+						online, through Wi-Fi, your phone or LTE.
 					</p>
 				</details>
 				<details>

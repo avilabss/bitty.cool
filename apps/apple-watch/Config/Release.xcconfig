@@ -1,4 +1,7 @@
 #include "Bitty.xcconfig"
 
-// an archive (TestFlight, ad hoc, the App Store): its push token is production's
+// an archive (TestFlight, ad hoc, the App Store): its push token is production's.
+// The token follows the signing, this the configuration: a Release build run
+// from Xcode, signed for development, would say production with a sandbox
+// token, which APNs refuses. Run from Xcode in Debug; Release is for archives.
 BITTY_APNS_ENVIRONMENT = production

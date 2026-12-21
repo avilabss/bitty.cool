@@ -51,7 +51,10 @@ open Bitty.xcodeproj
 In Xcode, pick the **Bitty** scheme and your watch, and **Run**. The first
 build signs everything for your team. A build run from Xcode gets push tokens
 from Apple's sandbox; an archive (**Product → Archive**, for TestFlight or ad
-hoc) gets production ones. The app tells the server which, so either works.
+hoc) gets production ones. The app tells the server which, so either works,
+as long as the scheme's Run stays in Debug: a Release build run from Xcode
+would tell the server production while holding a sandbox token, and Apple
+would refuse its messages.
 
 ## 3. Let the server push to it
 
