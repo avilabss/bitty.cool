@@ -223,7 +223,8 @@ final class Bitty {
             if still(home) { forget() }
             return
         } catch {
-            if still(home) { show(.offline, "I can't reach home.") }
+            // said only while she's free: an exchange under way keeps its own state
+            if still(home), !busy { show(.offline, "I can't reach home.") }
         }
         await syncSettings()
         await refreshAgents()
@@ -494,8 +495,9 @@ final class Bitty {
         self.run = run
         let language = defaults.string(forKey: "runLanguage") ?? "en"
         let overheard = defaults.bool(forKey: "runOverheard")
+        // busy from now, as for a question
+        stage = .thinking
         exchange = Task {
-            stage = .thinking
             mood = .thinking
             do {
                 try await follow(run, language: language, thanked: false, overheard: overheard ? "" : nil)
@@ -572,7 +574,8 @@ final class Bitty {
             chat = []
             chatUnreadable = false
         } catch {
-            show(.surprised, "I couldn't clear the chat: \(error.localizedDescription)", inChat: false)
+            // the chat stays as it was; said only while she's free
+            if !busy { show(.surprised, "I couldn't clear the chat: \(error.localizedDescription)", inChat: false) }
         }
     }
 
