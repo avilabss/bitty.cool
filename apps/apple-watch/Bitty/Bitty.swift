@@ -29,7 +29,9 @@ final class Bitty {
     private(set) var then: Mood?
     /// a line under her eyes: what she heard, then what she says
     private(set) var caption = ""
-    private(set) var chat = (try? Inbox.lines()) ?? []
+    private(set) var chat: [Line]
+    /// the kept chat couldn't be read: shown empty, and Clear replaces it
+    private(set) var chatUnreadable = false
     /// what's being heard and answered, before it's in the chat
     private(set) var replying = ""
     private(set) var approval: RunEvent.Approval?
@@ -71,6 +73,12 @@ final class Bitty {
     private let defaults = UserDefaults.standard
 
     init() {
+        do {
+            chat = try Inbox.lines()
+        } catch {
+            chat = []
+            chatUnreadable = true
+        }
         home = Credentials.load()
         pending = Self.decodePending(defaults.data(forKey: "pending"))
         if let kept = defaults.data(forKey: "settings"), let decoded = try? JSONDecoder().decode(WatchSettings.self, from: kept) {
@@ -119,13 +127,14 @@ final class Bitty {
         while true {
             try await Task.sleep(for: .seconds(3))
             let status: Pairing.Status
+            let asked = ContinuousClock.now
             do {
                 status = try await server.pairStatus(url, key: key)
             } catch BittyError.refused(let code, let reason) {
                 // turned down: asking again won't change that
                 throw BittyError.refused(status: code, reason: reason)
             } catch {
-                let since = unanswered ?? .now
+                let since = unanswered ?? asked
                 unanswered = since
                 if ContinuousClock.now - since >= .seconds(60) { throw error }
                 continue
@@ -376,7 +385,10 @@ final class Bitty {
     /// could do it a second time.
     private func done(by asking: () async throws -> String?) async -> Done {
         do {
-            guard let reply = try await asking() else { return .notTaken }
+            let reply = try await asking()
+            // stopped meanwhile: whatever came of it isn't said
+            if Task.isCancelled { return .unknown }
+            guard let reply else { return .notTaken }
             return .answered(reply)
         } catch {
             // stopped: stop() has settled her already
@@ -405,6 +417,9 @@ final class Bitty {
             held = ""
         }
         for try await event in server.events(home, run: run) {
+            // an event already on its way when she was stopped (or this run
+            // left for another) changes nothing
+            guard !Task.isCancelled, self.run == run else { throw CancellationError() }
             switch event {
             case .delta(let text):
                 if heldBack != nil {
@@ -539,7 +554,10 @@ final class Bitty {
 
     /// The chat as kept, the extension's messages with it; as it was if it can't be read.
     private func reloadChat() {
-        if let kept = try? Inbox.lines() { chat = kept }
+        if let kept = try? Inbox.lines() {
+            chat = kept
+            chatUnreadable = false
+        }
     }
 
     /// Empty only once it's gone from the watch.
@@ -547,6 +565,7 @@ final class Bitty {
         do {
             try Inbox.clear()
             chat = []
+            chatUnreadable = false
         } catch {
             show(.surprised, "I couldn't clear the chat: \(error.localizedDescription)", inChat: false)
         }
@@ -659,18 +678,23 @@ final class Bitty {
     func set(_ name: String, _ value: SettingValue) {
         pending[name] = value
         defaults.set(Self.encodePending(pending), forKey: "pending")
-        apply(settings.with([name: value]))
-        Task { await syncSettings() }
+        let agentsOff = apply(settings.with([name: value]))
+        Task {
+            if agentsOff { await Self.clearAgentNotifications() }
+            await syncSettings()
+        }
     }
 
     /// The settings as they are now, from here or the console: Pause turned
     /// on stops whatever she's hearing or saying, and Agents turned off takes
     /// its notifications away.
-    private func apply(_ now: WatchSettings) {
+    /// Gives whether Agents was turned off: the caller awaits clearing its
+    /// notifications (a push's handler before watchOS suspends her).
+    private func apply(_ now: WatchSettings) -> Bool {
         let before = settings
         settings = now
         if now.paused, !before.paused { stop() }
-        if before.pages.contains(Pages.agents), !now.pages.contains(Pages.agents) { Task { await Self.clearAgentNotifications() } }
+        return before.pages.contains(Pages.agents) && !now.pages.contains(Pages.agents)
     }
 
     private static func clearAgentNotifications() async {
@@ -716,7 +740,7 @@ final class Bitty {
             serverKnows = remote.knows
             pending = WatchSettings.unsent(pending, after: sent)
             defaults.set(Self.encodePending(pending), forKey: "pending")
-            apply(remote.settings.with(pending))
+            if apply(remote.settings.with(pending)) { await Self.clearAgentNotifications() }
             defaults.set(try? JSONEncoder().encode(remote.settings), forKey: "settings")
         } catch {
             // home out of reach: the watch's own changes wait, and win when they go

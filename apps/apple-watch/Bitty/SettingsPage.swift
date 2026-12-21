@@ -64,7 +64,7 @@ private struct ConversationSettings: View {
                     }
                 }
             }
-            Button("Clear chat") { bitty.clearChat() }.disabled(bitty.chat.isEmpty)
+            Button("Clear chat") { bitty.clearChat() }.disabled(bitty.chat.isEmpty && !bitty.chatUnreadable)
         }
         .navigationTitle("Conversation")
     }

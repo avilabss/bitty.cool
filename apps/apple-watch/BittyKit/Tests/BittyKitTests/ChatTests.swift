@@ -74,4 +74,16 @@ import Testing
         _ = try chat.add(message: "m1", title: "Bitty", text: "Hello.")
         #expect(try FileManager.default.attributesOfItem(atPath: chat.url.path)[.modificationDate] as? Date == written)
     }
+
+    /// Locked, but the chat itself can't be written (its folder read-only):
+    /// the change throws, and what was kept stays.
+    @Test func aChatThatCantBeWrittenAfterLockingThrows() throws {
+        let chat = file()
+        try chat.append(Line(mine: true, text: "Kept."))
+        let folder = chat.url.deletingLastPathComponent().path
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder) }
+        #expect(throws: (any Error).self) { try chat.append(Line(mine: true, text: "Lost.")) }
+        #expect(try chat.lines().map(\.text) == ["Kept."])
+    }
 }
