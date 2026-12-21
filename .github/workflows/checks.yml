@@ -110,6 +110,17 @@ jobs:
       - run: npm run lint
       - run: npm run build
 
+  # BittyKit, the Apple Watch app's core: the app itself needs Xcode 26's
+  # watchOS SDK and is built by hand (apps/apple-watch/README.md)
+  apple-watch:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: apps/apple-watch/BittyKit
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+
   watch:
     runs-on: ubuntu-latest
     defaults:
