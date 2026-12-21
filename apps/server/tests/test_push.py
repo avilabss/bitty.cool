@@ -1,6 +1,7 @@
 """Web Push: the seal (pinned to RFC 8291's example), the key, what a watch
 may register, and how each answer of the push service is taken."""
 
+import asyncio
 import json
 import stat
 
@@ -219,6 +220,18 @@ async def test_settings_and_cleared_items_are_nudges_not_alarms(make, service, s
     assert item["headers"]["Urgency"] == "high"
     assert json.loads(opened(cleared["body"], ua, unb64url(AUTH_SECRET)))["cleared"] is True
     assert json.loads(opened(item["body"], ua, unb64url(AUTH_SECRET)))["id"] == 3
+
+
+async def test_with_the_agents_page_off_a_new_item_is_only_a_nudge(make, service, state, watches):
+    client, sent, _, ua = await with_watches(make, service, state, watches)
+    app = client.server.app
+    app[server.SETTINGS].change_watch({"pages": ["chat"]})
+    item = {"id": 3, "ref": "r", "title": "Deploy", "text": "ok?", "fields": [], "session": None}
+    await app[server.BOARD].on_change(item)
+    await asyncio.gather(*app[server.TELLING])
+    [nudge] = sent
+    assert nudge["headers"]["Urgency"] == "normal"
+    assert b"Deploy" not in opened(nudge["body"], ua, unb64url(AUTH_SECRET))
 
 
 async def test_each_answer_of_the_push_service(make, service, state, watches):

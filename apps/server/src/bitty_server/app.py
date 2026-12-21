@@ -1428,6 +1428,11 @@ def make_app(
         async def told(item: dict | None) -> None:
             # in the background: OpenChamber's poll holds its lock meanwhile
             data = _chamber_data(item)
+            # with the Agents page off, none of its items reach the wrist: an
+            # Apple Watch can't hold back an alert once sent, so a new item is
+            # told as the list changing, which no watch shows
+            if data is not None and "agents" not in app[SETTINGS].read()["watch"]["pages"]:
+                data = None
             _tell_later(app, "about what waits", app[PUSH].send_chamber(app[SESSION], data))
 
         board.on_change = told
