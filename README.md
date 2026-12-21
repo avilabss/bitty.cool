@@ -69,7 +69,7 @@ says what each part keeps and is trusted with.
 
 ## Get started
 
-You need a watch (Wear OS 5 or newer, a standalone Android watch on Android 8.1 or newer, or an Apple Watch on watchOS 10 or newer, built in Xcode: [docs/apple-watch.md](docs/apple-watch.md)), an always-on machine with Docker and an
+You need a watch (Wear OS 5 or newer, a standalone Android watch on Android 8.1 or newer, or an Apple Watch on watchOS 10 or newer, built in Xcode: [docs/apple-watch.md](docs/apple-watch.md); the last two are new, run so far only on emulators and the simulator), an always-on machine with Docker and an
 `https://` address for it, and a computer with adb, once, to install the app.
 An assistant, a GPU and the rest are optional.
 

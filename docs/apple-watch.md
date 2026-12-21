@@ -6,6 +6,13 @@ your coding agents wait on, commands and messages. There's no App Store
 listing: you build it in Xcode and sign it with your own Apple Developer
 account, and your server sends it messages with that account's push key.
 
+**New, and not yet run on a real Apple Watch.** It has been built and run on
+the watchOS simulator against a real server: pairing, talking by typing,
+answers, and messages arriving with Bitty open or closed. Opening a message
+while the app is closed (its notification extension), Apple's push service
+itself, the complication, Siri and the Action button haven't run anywhere
+yet. Expect rough edges; an issue with what you find helps.
+
 What it can't do, because watchOS doesn't let an app do it: listen all day,
 answer to her name, or tell your voice from others' (all three need the
 microphone in the background). She opens from her app, her complication, Siri

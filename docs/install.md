@@ -25,11 +25,12 @@ It takes about half an hour, most of it on the watch.
   The watch talks only HTTPS, so a plain `http://` address won't pair.
 - **A watch**: one on Wear OS 5 or newer (Android 14, API 34), or a
   standalone Android watch, one running Android 8.1 or newer itself instead
-  of Wear OS (listening all day needs Android 10 there; the tile and
+  of Wear OS (new, and so far run only on emulators; listening all day needs Android 10 there; the tile and
   complication are Wear OS's; messages from Bitty need Google Play services
   on it, or a UnifiedPush distributor, see `BITTY_PUSH_HOSTS` in
   [configuration.md](configuration.md)). Or an **Apple Watch** on watchOS 10
-  or newer, which you build in Xcode with your own Apple Developer account:
+  or newer (new, and so far run only on the simulator), which you build in
+  Xcode with your own Apple Developer account:
   [apple-watch.md](apple-watch.md) instead of step 4 below. And for Wear OS
   or Android, a computer with `adb` ([Android SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools))
   on the same Wi-Fi, to install the app.
