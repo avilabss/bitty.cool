@@ -26,7 +26,6 @@ enum Keychain {
         return found as? Data
     }
 
-    @discardableResult
     static func write(_ account: String, _ data: Data) -> Bool {
         let query = base(account)
         let attributes: [String: Any] = [
@@ -67,9 +66,12 @@ enum Credentials {
         return Home(url: url, key: key)
     }
 
-    static func save(_ home: Home) {
-        let data = try? JSONSerialization.data(withJSONObject: ["url": home.url.absoluteString, "key": home.key])
-        Keychain.write(account, data ?? Data())
+    /// False when the keychain didn't take it: then she isn't paired.
+    static func save(_ home: Home) -> Bool {
+        guard let data = try? JSONSerialization.data(withJSONObject: ["url": home.url.absoluteString, "key": home.key]) else {
+            return false
+        }
+        return Keychain.write(account, data)
     }
 
     static func clear() {
@@ -83,11 +85,12 @@ enum PushKeyStore {
 
     static func load() -> PushKeys? { Keychain.read(account).flatMap(PushKeys.init(kept:)) }
 
-    static func loadOrMake() -> PushKeys {
+    /// Nil when new keys couldn't be kept: the extension, which reads them
+    /// from the keychain, couldn't open what's sealed for them.
+    static func loadOrMake() -> PushKeys? {
         if let kept = load() { return kept }
         let made = PushKeys()
-        Keychain.write(account, made.kept)
-        return made
+        return Keychain.write(account, made.kept) ? made : nil
     }
 
     static func clear() {
@@ -95,49 +98,21 @@ enum PushKeyStore {
     }
 }
 
-/// A line of the chat: who said it, and what.
-struct Line: Codable, Equatable, Identifiable, Sendable {
-    var id = UUID()
-    var mine: Bool
-    var text: String
-}
-
-/// The chat (its last 100 lines) and the ids of the pushes seen, in the App
-/// Group's container: the notification extension adds a message it opened,
-/// so it's in the chat whether or not Bitty was open.
+/// The chat, in the App Group's container: the notification extension adds
+/// a message it opened, so it's in the chat whether or not Bitty was open.
 enum Inbox {
-    static let kept = 100
-    private static let linesKey = "chat"
-    private static let seenKey = "seen"
+    static let file = ChatFile(url: container.appendingPathComponent("chat.json"))
 
-    private static var defaults: UserDefaults { UserDefaults(suiteName: Shared.appGroup) ?? .standard }
-
-    static func lines() -> [Line] {
-        guard let data = defaults.data(forKey: linesKey) else { return [] }
-        return (try? JSONDecoder().decode([Line].self, from: data)) ?? []
+    /// The App Group's container; a build without one (unsigned, for the
+    /// simulator) keeps the app's own, which the extension can't share.
+    private static var container: URL {
+        if let shared = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: Shared.appGroup) { return shared }
+        try? FileManager.default.createDirectory(at: .applicationSupportDirectory, withIntermediateDirectories: true)
+        return .applicationSupportDirectory
     }
 
-    static func save(_ lines: [Line]) {
-        defaults.set(try? JSONEncoder().encode(Array(lines.suffix(kept))), forKey: linesKey)
-    }
-
-    /// Whether push `id` is new, noting it seen: one delivered twice, or
-    /// both pushed and fetched, shows once.
-    static func firstSight(_ id: String) -> Bool {
-        let seen = defaults.stringArray(forKey: seenKey) ?? []
-        guard let now = Pushed.remember(seen, id: id) else { return false }
-        defaults.set(now, forKey: seenKey)
-        return true
-    }
-
-    /// A message from Bitty, into the chat once.
-    static func add(message id: String, title: String, text: String) -> Bool {
-        guard firstSight(id) else { return false }
-        save(lines() + [Line(mine: false, text: title == "Bitty" ? text : "\(title)\n\n\(text)")])
-        return true
-    }
-
-    static func clear() {
-        defaults.removeObject(forKey: linesKey)
-    }
+    static func lines() -> [Line] { file.lines() }
+    static func append(_ line: Line) -> [Line] { file.append(line) }
+    static func add(message id: String, title: String, text: String) -> Bool { file.add(message: id, title: title, text: text) }
+    static func clear() { file.clear() }
 }

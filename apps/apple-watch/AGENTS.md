@@ -14,7 +14,7 @@ A watch-only SwiftUI app for watchOS 10 and newer that talks to the user's own B
 - `Bitty/`: the app (SwiftUI): `Bitty.swift` (one exchange at a time, as the Android `Bitty`), `Ears.swift`, `Voice.swift`, `FaceView.swift`, the screens, `Intents.swift` (Siri, Shortcuts and the Ultra's Action button).
 - `BittyNotifications/`: the notification service extension that opens each push.
 - `BittyWidgets/`: the complication.
-- `Shared/`: what the app and the extension share (the keychain, the chat in the App Group).
+- `Shared/`: what the app and the extension share: the keychain, and the chat in the App Group (`ChatFile` in BittyKit: one file both processes change under a lock, each message added once, with its id).
 - `project.yml`: the source of `Bitty.xcodeproj` (XcodeGen). Change it, run `xcodegen`, commit both. A folder two targets build (`Shared`) is listed plainly in each: given a `group:` of its own name, XcodeGen loops forever at "Generating project".
 - `Config/`: build settings; the user's team and bundle id in `Local.xcconfig`, which Git ignores.
 
@@ -25,7 +25,8 @@ A watch-only SwiftUI app for watchOS 10 and newer that talks to the user's own B
 - **The run contract is the Android app's**: `bitty-watch-…` session keys, a new conversation after 30 idle minutes, `Last-Event-ID` resumption, the stored outcome read for a minute of waiting, only a refusal (4xx but 404) ending it at once. A run left when the app was closed is picked up again when it opens (`Bitty.resume`). Never offer "always" for an approval; "this session" stays behind More; answered by tap, never by voice.
 - **What Apple Watch can't do, it doesn't pretend to**: no background microphone, so no Listen all day, her name or Only my voice (those shared settings are never sent from here, so an Android watch's stay as they are); no assistant role for a button, so she opens from her app, the complication, Siri or the Action button (`TalkToBitty`). Hearing without the worker is the watch's own dictation (the chat's text field); speaking, `AVSpeechSynthesizer`, with the voice picked on the watch (kept there, not shared: an Android watch's voices aren't this one's).
 - **Audio is made active off the main actor** (`Audio.activate`), with the microphone only while she listens: activating waits on the audio server, and on the main actor it froze her mid-answer.
-- **Pause** stops the microphone and the voice whatever else is on; anything new that listens or speaks checks `settings.paused`.
+- **Pause** stops the microphone and the voice whatever else is on, set here or in the console (`Bitty.apply`); anything new that listens or speaks checks `settings.paused`, and every wait before recording, sending what was heard or speaking checks for cancellation.
+- **Each server is its own**: forgetting one stops what was under way and drops its settings, commands, items and run, and an answer from a server no longer paired is dropped (`Bitty.still`).
 - **No address is built in**; HTTPS only, but a debug build may pair with `http://localhost` (a test server on the Mac running the simulator).
 
 ## Commands

@@ -58,10 +58,15 @@ final class Voice: NSObject {
 
     private func speak(_ part: Part) async {
         try? await Audio.activate(listening: false)
+        // stopped (paused, or the server forgotten) while waiting: nothing is said
+        guard !Task.isCancelled else { return }
         if let worker = part.worker, let pcm = try? await worker.server.say(worker.home, text: part.text, voice: worker.voice) {
+            guard !Task.isCancelled else { return }
             await play(pcm)
             return
         }
+        // the worker's request cancelled, not failed: the watch's voice doesn't take over
+        guard !Task.isCancelled else { return }
         await withCheckedContinuation { continuation in
             spoken = continuation
             let utterance = AVSpeechUtterance(string: part.text)

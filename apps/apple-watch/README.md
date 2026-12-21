@@ -45,7 +45,7 @@ the microphone in the background, and watchOS doesn't give it.
 
 ## Build
 
-Needs a Mac with Xcode 16 or newer and its watchOS platform, and
+Needs a Mac with Xcode 26 or newer (Swift 6.2) and its watchOS platform, and
 [XcodeGen](https://github.com/yonaskolb/XcodeGen) only to change the project.
 
 ```sh

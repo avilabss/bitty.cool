@@ -33,6 +33,8 @@ final class Bitty {
     /// what's being heard and answered, before it's in the chat
     private(set) var replying = ""
     private(set) var approval: RunEvent.Approval?
+    /// the answer to `approval` is on its way home
+    private(set) var approving = false
     private(set) var connected = Connected()
     private(set) var settings = WatchSettings()
     private(set) var waiting = Waiting()
@@ -52,7 +54,15 @@ final class Bitty {
     let ears = Ears()
     let voice = Voice()
     private var exchange: Task<Void, Never>?
+    private var pairingTask: Task<Void, Never>?
     private var run: String?
+    /// the run `approval` belongs to
+    private var approvalRun: String?
+    /// what was overheard (a follow-up) while the assistant may still let it
+    /// pass: nothing of it is shown or kept until it's taken
+    private var heldBack: String?
+    private var syncing = false
+    private var syncAgain = false
     private var saying = Saying()
     /// the settings changed here and not yet home, by the server's names
     private var pending: [String: SettingValue]
@@ -80,39 +90,66 @@ final class Bitty {
         }
         let key = Pairing.newKey()
         pairing = .asking
-        Task {
+        pairingTask?.cancel()
+        pairingTask = Task {
             do {
-                switch try await server.pair(url, name: WKInterfaceDevice.current().name, key: key) {
+                let asked = try await server.pair(url, name: WKInterfaceDevice.current().name, key: key)
+                // cancelled meanwhile: what the server says is no longer asked
+                guard !Task.isCancelled else { return }
+                switch asked {
                 case .paired:
                     paired(Home(url: url, key: key))
                 case .code(let code):
                     pairing = .code(code)
-                    await waitForCode(url: url, key: key)
+                    try await waitForCode(url: url, key: key)
                 }
             } catch {
-                pairing = .failed(error.localizedDescription)
+                if !Task.isCancelled { pairing = .failed(error.localizedDescription) }
             }
         }
     }
 
-    /// Asks with the key, every few seconds, whether the code was typed.
-    private func waitForCode(url: URL, key: String) async {
-        while case .code = pairing {
-            try? await Task.sleep(for: .seconds(3))
-            switch try? await server.pairStatus(url, key: key) {
+    /// Asks with the key, every 3 s (the Android app's pace), whether the
+    /// code was typed. The code stands on the server while the watch's
+    /// network comes and goes: only a minute without an answer gives up.
+    private func waitForCode(url: URL, key: String) async throws {
+        var unanswered = Duration.zero
+        while true {
+            try await Task.sleep(for: .seconds(3))
+            let status: Pairing.Status
+            do {
+                status = try await server.pairStatus(url, key: key)
+            } catch BittyError.refused(let code, let reason) {
+                // turned down: asking again won't change that
+                throw BittyError.refused(status: code, reason: reason)
+            } catch {
+                unanswered += .seconds(3)
+                if unanswered >= .seconds(60) { throw error }
+                continue
+            }
+            try Task.checkCancellation()
+            unanswered = .zero
+            switch status {
             case .paired: return paired(Home(url: url, key: key))
-            case .gone: pairing = .failed("The code expired, or pairing was closed. Open pairing in the console and try again.")
-            default: continue
+            case .gone:
+                pairing = .failed("The code expired, or pairing was closed. Open pairing in the console and try again.")
+                return
+            case .waiting: continue
             }
         }
     }
 
     func cancelPairing() {
+        pairingTask?.cancel()
+        pairingTask = nil
         pairing = .address
     }
 
     private func paired(_ found: Home) {
-        Credentials.save(found)
+        guard Credentials.save(found) else {
+            pairing = .failed("This watch couldn't keep its key. Try again.")
+            return
+        }
         home = found
         pairing = .address
         Task { await opened() }
@@ -126,15 +163,34 @@ final class Bitty {
     }
 
     /// The server is forgotten here: by the user, or because it no longer
-    /// knows this watch (unpaired in the console).
+    /// knows this watch (unpaired in the console). Whatever was under way
+    /// with it stops, and nothing of it is kept for the next one: its
+    /// settings, commands, what waits, a run.
     private func forget() {
-        exchange?.cancel()
+        stop()
+        pairingTask?.cancel()
         Credentials.clear()
         PushKeyStore.clear()
         home = nil
+        run = nil
+        approval = nil
+        approvalRun = nil
         connected = Connected()
-        defaults.removeObject(forKey: "connected")
-        defaults.removeObject(forKey: "run")
+        settings = WatchSettings()
+        pending = [:]
+        serverKnows = nil
+        waiting = Waiting()
+        known = Known()
+        outdated = false
+        for key in ["connected", "settings", "pending", "run", "runLanguage", "runOverheard"] {
+            defaults.removeObject(forKey: key)
+        }
+    }
+
+    /// Whether `asked` is still the server she's paired with: an answer from
+    /// one forgotten (or replaced) while it was asked is dropped.
+    private func still(_ asked: Home) -> Bool {
+        home == asked
     }
 
     // MARK: Opening
@@ -146,20 +202,26 @@ final class Bitty {
         guard let home else { return }
         do {
             let hello = try await server.hello(home)
+            guard still(home) else { return }
             outdated = !hello.speaks
-            connected = hello.connected
-            defaults.set(try? JSONEncoder().encode(hello.connected), forKey: "connected")
+            learned(hello.connected)
             if hello.apns { await askForNotifications() }
         } catch BittyError.unpaired {
-            return forget()
+            if still(home) { forget() }
+            return
         } catch {
-            show(.offline, "I can't reach home.")
+            if still(home) { show(.offline, "I can't reach home.") }
         }
         await syncSettings()
         await refreshAgents()
         await fetchMessages()
-        if let kept = try? await server.commands(home) { known = kept }
-        if let run = defaults.string(forKey: "run"), self.run == nil { resume(run) }
+        await refreshCommands()
+        if still(home), let run = defaults.string(forKey: "run"), self.run == nil { resume(run) }
+    }
+
+    private func learned(_ found: Connected) {
+        connected = found
+        defaults.set(try? JSONEncoder().encode(found), forKey: "connected")
     }
 
     // MARK: Talking
@@ -173,27 +235,37 @@ final class Bitty {
         }
     }
 
+    /// Whatever she's hearing, saying or waiting on stops; a run under way
+    /// is left to finish at home, unfollowed.
     func stop() {
         exchange?.cancel()
+        exchange = nil
         ears.stop()
         voice.stop()
+        heldBack = nil
         rest()
     }
 
     /// Listens and answers what's heard: with the worker's ears when it hears
-    /// for her, else the watch's own dictation.
+    /// for her, else the watch's own dictation (only when asked: a follow-up
+    /// never opens it unasked).
     func listen(followUp: Bool = false) {
         guard home != nil, !busy else { return }
         guard !settings.paused else { return show(.sleepy, "I'm paused.") }
         guard settings.hearing == WatchSettings.worker, connected.worker else {
-            dictating = true
+            if !followUp { dictating = true }
             return
         }
         exchange = Task {
             stage = .listening
             mood = .listening
             caption = followUp ? "" : "Listening…"
-            guard let pcm = await ears.listen(waitForSpeech: followUp ? 4 : 7) else {
+            // a follow-up isn't asked for: a short wait, so silence after an
+            // answer ends it soon; asked, the Android app's 7 s
+            let pcm = await ears.listen(waitForSpeech: followUp ? 4 : 7)
+            // stopped or paused meanwhile: what was heard isn't sent
+            guard !Task.isCancelled, !settings.paused else { return }
+            guard let pcm else {
                 if followUp { return rest() }
                 return show(.sleepy, "I didn't hear anything. Tap me to try again.")
             }
@@ -202,12 +274,14 @@ final class Bitty {
             mood = .thinking
             do {
                 let heard = try await server.hear(home, pcm: pcm)
+                guard !Task.isCancelled else { return }
                 guard !heard.text.isEmpty else {
                     if followUp { return rest() }
                     return show(.sleepy, "I didn't hear anything. Tap me to try again.")
                 }
                 await answer(heard.text, heardAs: heard.language, followUp: followUp)
             } catch {
+                guard !Task.isCancelled else { return }
                 // the worker didn't answer: the watch's own ears instead
                 rest()
                 if !followUp { dictating = true }
@@ -223,28 +297,34 @@ final class Bitty {
     }
 
     /// What was said, answered: one of her commands, Home Assistant's, or the
-    /// assistant's run. A follow-up goes only to the assistant, as overheard.
+    /// assistant's run. A follow-up goes only to the assistant, as overheard:
+    /// nothing of it shows until the assistant takes it.
     private func answer(_ words: String, heardAs: String?, followUp: Bool) async {
         guard let home else { return }
         stage = .thinking
         mood = .thinking
-        caption = words
+        caption = followUp ? "" : words
         if !followUp { add(Line(mine: true, text: words)) }
         let language = Languages.of(text: words, heardAs: heardAs, second: settings.secondLanguage, detect: Self.detect)
         let thanked = Thanks.said(words)
         if !followUp, let command = known.match(words) {
-            if let reply = try? await server.runCommand(home, id: command) {
-                return await finish(reply, language: language, thanked: thanked)
+            switch await done(by: { try await self.server.runCommand(home, id: command) }) {
+            case .answered(let reply): return await finish(reply, language: language, thanked: thanked)
+            case .unknown: return
+            case .notTaken: break
             }
         }
-        if !followUp, connected.homeAssistant, known.mightBeHome(words),
-           let reply = try? await server.askHome(home, words: words) {
-            return await finish(reply, language: language, thanked: thanked)
+        if !followUp, connected.homeAssistant, known.mightBeHome(words) {
+            switch await done(by: { try await self.server.askHome(home, words: words) }) {
+            case .answered(let reply): return await finish(reply, language: language, thanked: thanked)
+            case .unknown: return
+            case .notTaken: break
+            }
         }
         guard connected.hasAssistant else {
+            if followUp { return rest() }
             return show(.surprised, "No assistant is connected to this Bitty, so I can only run its commands.")
         }
-        if followUp { add(Line(mine: true, text: words)) }
         do {
             let conversation = conversationKey()
             let instructions = [followUp ? Overheard.instructions : nil, Languages.instructions(second: settings.secondLanguage)]
@@ -254,48 +334,110 @@ final class Bitty {
             )
             run = started
             defaults.set(started, forKey: "run")
-            try await follow(started, language: language, thanked: thanked, followUp: followUp)
-        } catch is CancellationError {
-            rest()
+            defaults.set(language, forKey: "runLanguage")
+            defaults.set(followUp, forKey: "runOverheard")
+            try await follow(started, language: language, thanked: thanked, overheard: followUp ? words : nil)
         } catch {
+            // stopped, or the stream and the stored outcome out of reach for
+            // its minute: the run is let go, not picked up at the next opening
+            ended()
+            // what was overheard isn't hers to report on
+            if Task.isCancelled || heldBack != nil {
+                heldBack = nil
+                return rest()
+            }
             show(.surprised, "That didn't work: \(error.localizedDescription)")
         }
     }
 
+    private enum Done {
+        case answered(String)
+        /// the server said it isn't one it does: the assistant is asked
+        case notTaken
+        /// no answer: it may have been done, so it isn't asked again elsewhere
+        case unknown
+    }
+
+    /// One of the server's commands, or Home Assistant's: what came of it. A
+    /// lost answer is told as such, never passed on to the assistant, which
+    /// could do it a second time.
+    private func done(by asking: () async throws -> String?) async -> Done {
+        do {
+            guard let reply = try await asking() else { return .notTaken }
+            return .answered(reply)
+        } catch {
+            if Task.isCancelled {
+                rest()
+            } else {
+                show(.offline, "I can't reach home, so I don't know whether it was done.")
+            }
+            return .unknown
+        }
+    }
+
     /// A run's events, to its end: said as it streams in, the approval it
-    /// asks for shown, the answer into the chat.
-    private func follow(_ run: String, language: String, thanked: Bool, followUp: Bool) async throws {
+    /// asks for shown, the answer into the chat. `overheard` (a follow-up's
+    /// words, "" for one picked up again) is held back, with the reply,
+    /// while the assistant may still let it pass.
+    private func follow(_ run: String, language: String, thanked: Bool, overheard: String?) async throws {
         guard let home else { return }
         saying = Saying()
         replying = ""
+        heldBack = overheard
+        var held = ""
+        /// The assistant took what was overheard: it shows, and what was held of the reply follows.
+        func taken() {
+            guard let words = heldBack else { return }
+            heldBack = nil
+            if !words.isEmpty { add(Line(mine: true, text: words)) }
+            replying = held
+            if let part = saying.add(held) { say(part, language: language) }
+            held = ""
+        }
         for try await event in server.events(home, run: run) {
             switch event {
             case .delta(let text):
-                replying += text
-                let part = saying.add(text)
-                // the assistant may be letting an overheard one pass: nothing shows yet
-                if followUp, Overheard.mayBeQuiet(replying) { continue }
+                if heldBack != nil {
+                    held += text
+                    if Overheard.mayBeQuiet(held) { continue }
+                    taken()
+                } else {
+                    replying += text
+                    if let part = saying.add(text) { say(part, language: language) }
+                }
                 stage = .speaking
                 mood = .speaking
                 caption = spokenPart(replying)
-                if let part { say(part, language: language) }
             case .interim:
+                taken()
                 if let part = saying.endMessage() { say(part, language: language) }
                 if !replying.isEmpty { add(Line(mine: false, text: replying)) }
                 replying = ""
             case .approval(let asked):
+                taken()
                 approval = asked
+                approvalRun = run
+                approving = false
                 WKInterfaceDevice.current().play(.notification)
             case .answered:
                 if event.closes(shown: approval?.requestId) { approval = nil }
             case .completed(let output):
-                let reply = output.isEmpty ? replying : output
+                let reply = output.isEmpty ? replying + held : output
                 ended()
-                if followUp, Overheard.isQuiet(reply) { return rest() }
+                // not meant for her: back to resting, as if nothing was heard
+                if heldBack != nil, Overheard.isQuiet(reply) {
+                    heldBack = nil
+                    return rest()
+                }
+                taken()
                 if let part = saying.finish(reply) { say(part, language: language) }
                 return await finish(reply, language: language, thanked: thanked, spoken: true)
             case .failed(let error):
                 ended()
+                if heldBack != nil {
+                    heldBack = nil
+                    return rest()
+                }
                 return show(.surprised, "That didn't work: \(error)")
             }
         }
@@ -304,19 +446,25 @@ final class Bitty {
     private func ended() {
         run = nil
         approval = nil
-        defaults.removeObject(forKey: "run")
+        approvalRun = nil
+        approving = false
+        for key in ["run", "runLanguage", "runOverheard"] { defaults.removeObject(forKey: key) }
     }
 
     /// A run that was under way when she was closed, picked up where it was,
-    /// or its stored outcome read.
+    /// or its stored outcome read, as what it was: an overheard one stays
+    /// held back until the assistant takes it.
     private func resume(_ run: String) {
         self.run = run
+        let language = defaults.string(forKey: "runLanguage") ?? "en"
+        let overheard = defaults.bool(forKey: "runOverheard")
         exchange = Task {
             stage = .thinking
             mood = .thinking
             do {
-                try await follow(run, language: "en", thanked: false, followUp: false)
+                try await follow(run, language: language, thanked: false, overheard: overheard ? "" : nil)
             } catch {
+                heldBack = nil
                 ended()
                 rest()
             }
@@ -366,8 +514,7 @@ final class Bitty {
     }
 
     private func add(_ line: Line) {
-        chat = Array((Inbox.lines() + [line]).suffix(Inbox.kept))
-        Inbox.save(chat)
+        chat = Inbox.append(line)
     }
 
     func clearChat() {
@@ -388,7 +535,8 @@ final class Bitty {
         return key
     }
 
-    /// The language Apple's recognizer finds in typed words, when it's sure enough.
+    /// The language Apple's recognizer finds in typed words, when it's sure
+    /// enough: at least 0.5, the Android app's cut for its own detector.
     nonisolated private static func detect(_ text: String) -> String? {
         let recognizer = NLLanguageRecognizer()
         recognizer.processString(text)
@@ -400,17 +548,21 @@ final class Bitty {
 
     // MARK: Approvals
 
-    /// The user's answer to what the assistant asked: once, this session or
-    /// deny; never always from the watch.
-    func approve(_ choice: String) {
-        guard let home, let run, let asked = approval else { return }
-        approval = nil
+    /// The user's answer to `asked`, the request on screen when it was
+    /// tapped: once, this session or deny; never always from the watch. One
+    /// answer at a time; a tap on a request since replaced is dropped; one
+    /// that doesn't get through leaves the request up to try again.
+    func approve(_ asked: RunEvent.Approval, _ choice: String) {
+        guard let home, let shown = approval, shown.requestId == asked.requestId, !approving, let run = approvalRun else { return }
+        approving = true
         Task {
             do {
-                try await server.approve(home, run: run, approval: asked, choice: choice)
+                try await server.approve(home, run: run, approval: shown, choice: choice)
+                if approval?.requestId == shown.requestId { approval = nil }
             } catch {
-                show(.surprised, "That answer didn't reach home: \(error.localizedDescription)")
+                add(Line(mine: false, text: "\(connected.assistantName) didn't take the answer (\(error.localizedDescription)). Try again."))
             }
+            if approval?.requestId == shown.requestId || approval == nil { approving = false }
         }
     }
 
@@ -418,7 +570,17 @@ final class Bitty {
 
     func refreshAgents() async {
         guard let home, connected.agents, settings.pages.contains(Pages.agents) else { return }
-        if let found = try? await server.waiting(home) { waiting = found }
+        if let found = try? await server.waiting(home), still(home) { waiting = found }
+    }
+
+    /// An agent's item pushed while the watch last heard no agent was
+    /// connected (one connected in the console since): what's connected is
+    /// asked again, so the Agents page shows now, not at the next opening.
+    private func itemPushed() async {
+        if !connected.agents, let home, let hello = try? await server.hello(home), still(home) {
+            learned(hello.connected)
+        }
+        await refreshAgents()
     }
 
     /// Answers an item; gives what was done, or why it wasn't.
@@ -439,7 +601,7 @@ final class Bitty {
     // MARK: Commands
 
     func refreshCommands() async {
-        guard let home, let kept = try? await server.commands(home) else { return }
+        guard let home, let kept = try? await server.commands(home), still(home) else { return }
         known = kept
     }
 
@@ -460,13 +622,43 @@ final class Bitty {
     func set(_ name: String, _ value: SettingValue) {
         pending[name] = value
         defaults.set(Self.encodePending(pending), forKey: "pending")
-        settings = settings.with([name: value])
-        if name == "paused", case .flag(true) = value { stop() }
+        apply(settings.with([name: value]))
         Task { await syncSettings() }
     }
 
-    /// The settings home, the watch's own changes sent first.
+    /// The settings as they are now, from here or the console: Pause turned
+    /// on stops whatever she's hearing or saying, and Agents turned off takes
+    /// its notifications away.
+    private func apply(_ now: WatchSettings) {
+        let before = settings
+        settings = now
+        if now.paused, !before.paused { stop() }
+        if before.pages.contains(Pages.agents), !now.pages.contains(Pages.agents) { Task { await Self.clearAgentNotifications() } }
+    }
+
+    private static func clearAgentNotifications() async {
+        let center = UNUserNotificationCenter.current()
+        let agents = await center.deliveredNotifications().filter { $0.request.content.categoryIdentifier == "chamber" }
+        center.removeDeliveredNotifications(withIdentifiers: agents.map(\.request.identifier))
+    }
+
+    /// The settings home, the watch's own changes sent first. One sync at a
+    /// time: asked during one, it runs again after, so an older answer never
+    /// lands after a newer one.
     func syncSettings() async {
+        if syncing {
+            syncAgain = true
+            return
+        }
+        syncing = true
+        defer { syncing = false }
+        repeat {
+            syncAgain = false
+            await syncOnce()
+        } while syncAgain
+    }
+
+    private func syncOnce() async {
         guard let home else { return }
         do {
             let sent = pending
@@ -476,10 +668,11 @@ final class Bitty {
             } else {
                 remote = try await server.send(home, changes: sent, knows: serverKnows)
             }
+            guard still(home) else { return }
             serverKnows = remote.knows
             pending = WatchSettings.unsent(pending, after: sent)
             defaults.set(Self.encodePending(pending), forKey: "pending")
-            settings = remote.settings.with(pending)
+            apply(remote.settings.with(pending))
             defaults.set(try? JSONEncoder().encode(remote.settings), forKey: "settings")
         } catch {
             // home out of reach: the watch's own changes wait, and win when they go
@@ -514,7 +707,8 @@ final class Bitty {
     func registered(token: Data) {
         guard let home else { return }
         let topic = Bundle.main.bundleIdentifier ?? ""
-        let registration = PushRegistration(token: token, environment: Self.apnsEnvironment, topic: topic, keys: PushKeyStore.loadOrMake())
+        guard let keys = PushKeyStore.loadOrMake() else { return }
+        let registration = PushRegistration(token: token, environment: Self.apnsEnvironment, topic: topic, keys: keys)
         Task { try? await server.register(home, push: registration) }
     }
 
@@ -534,7 +728,7 @@ final class Bitty {
         }
         if push.opened {
             chat = Inbox.lines()
-            if push.chamber { await refreshAgents() }
+            if push.chamber { await itemPushed() }
             return
         }
         // a background push carries little: only the newest survives, so
@@ -560,7 +754,9 @@ final class Bitty {
         case .message(let title, let text):
             guard Inbox.add(message: id, title: title, text: text) else { return }
             announce(title: title, text: text)
-        case .item, .listed:
+        case .item:
+            Task { await itemPushed() }
+        case .listed:
             Task { await refreshAgents() }
         case .settings:
             Task { await syncSettings() }
@@ -570,7 +766,7 @@ final class Bitty {
     /// The messages the server kept for this watch: those a later push took
     /// the place of while it was away.
     private func fetchMessages() async {
-        guard let home, let kept = try? await server.messages(home) else { return }
+        guard let home, let kept = try? await server.messages(home), still(home) else { return }
         for (id, pushed) in kept { receive(id, pushed) }
         chat = Inbox.lines()
     }

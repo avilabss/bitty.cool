@@ -14,7 +14,7 @@ microphone in the background). She opens from her app, her complication, Siri
 ## What you need
 
 - Bitty's server installed ([install.md](install.md)).
-- A Mac with Xcode 16 or newer and its watchOS platform.
+- A Mac with Xcode 26 or newer and its watchOS platform.
 - A paid Apple Developer account: a free one can't use push notifications,
   and its builds stop opening after seven days.
 - The Apple Watch, paired with an iPhone signed in to that account (Xcode

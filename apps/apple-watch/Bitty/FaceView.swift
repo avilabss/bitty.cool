@@ -113,6 +113,8 @@ struct AmbientClock: View {
             let minute = (now.hour ?? 0) * 60 + (now.minute ?? 0)
             if let manifest = face.manifest {
                 Leds(image: face.clock(hour: now.hour ?? 0, minute: now.minute ?? 0), columns: manifest.size, rows: manifest.rows)
+                    // nine places in turn, one a minute, 2 points apart, as the
+                    // Android app's ambient clock moves (its 4 pixels)
                     .offset(x: CGFloat(minute % 3 - 1) * 2, y: CGFloat(minute / 3 % 3 - 1) * 2)
             }
         }

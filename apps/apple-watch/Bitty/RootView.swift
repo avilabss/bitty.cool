@@ -16,7 +16,8 @@ struct RootView: View {
         } else if bitty.home == nil {
             PairingView()
         } else if let approval = bitty.approval {
-            ApprovalView(approval: approval)
+            // a new request starts afresh (More folded again)
+            ApprovalView(approval: approval).id(approval.requestId)
         } else {
             TabView(selection: $page) {
                 FacePage(open: { page = Pages.agents }).tag("face")
@@ -34,6 +35,9 @@ struct RootView: View {
                 // the complication, or the Action button: her face
                 page = url.host == "agents" ? Pages.agents : "face"
             }
+            // her worker's ears aren't there: the watch's own take the
+            // question, from whichever page she was asked on
+            .sheet(isPresented: Binding(get: { bitty.dictating }, set: { bitty.dictating = $0 })) { Dictation() }
             .onChange(of: bitty.opening) {
                 // a notification's item: its page
                 if let opening = bitty.opening {
@@ -101,7 +105,6 @@ struct ChatPage: View {
     // each question sent: a new field, since watchOS's keeps showing what was
     // typed after `typed` is cleared
     @State private var sent = 0
-    @FocusState private var typing: Bool
 
     var body: some View {
         ScrollViewReader { scroll in
@@ -118,7 +121,6 @@ struct ChatPage: View {
                             .accessibilityLabel("Talk")
                         // the watch's own text input: dictation, Scribble or its keyboard
                         TextField("Type", text: $typed)
-                            .focused($typing)
                             .onSubmit {
                                 bitty.ask(typed)
                                 typed = ""
@@ -131,14 +133,26 @@ struct ChatPage: View {
                 }
             }
             .onChange(of: bitty.chat.count) { scroll.scrollTo("bottom") }
-            .onChange(of: bitty.dictating) {
-                // her worker's ears aren't there: the watch's own take the question
-                if bitty.dictating {
-                    typing = true
-                    bitty.dictating = false
-                }
-            }
         }
+    }
+}
+
+/// The watch's own input (dictation, Scribble or its keyboard), opened for
+/// a question when her worker's ears aren't there.
+private struct Dictation: View {
+    @Environment(Bitty.self) private var bitty
+    @Environment(\.dismiss) private var dismiss
+    @State private var said = ""
+    @FocusState private var open: Bool
+
+    var body: some View {
+        TextField("Ask Bitty", text: $said)
+            .focused($open)
+            .onSubmit {
+                bitty.ask(said)
+                dismiss()
+            }
+            .onAppear { open = true }
     }
 }
 
@@ -181,15 +195,19 @@ struct ApprovalView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(Colours.panel, in: RoundedRectangle(cornerRadius: 10))
                 }
-                if approval.offered.contains("once") { Button("Allow once") { bitty.approve("once") }.tint(Colours.violet) }
-                if approval.offered.contains("deny") { Button("Deny", role: .destructive) { bitty.approve("deny") } }
-                if approval.offered.contains("session") {
-                    if more {
-                        Button("Allow this session") { bitty.approve("session") }
-                    } else {
-                        Button("More") { more = true }.buttonStyle(.bordered)
+                // one answer at a time: the buttons wait while one is on its way
+                Group {
+                    if approval.offered.contains("once") { Button("Allow once") { bitty.approve(approval, "once") }.tint(Colours.violet) }
+                    if approval.offered.contains("deny") { Button("Deny", role: .destructive) { bitty.approve(approval, "deny") } }
+                    if approval.offered.contains("session") {
+                        if more {
+                            Button("Allow this session") { bitty.approve(approval, "session") }
+                        } else {
+                            Button("More") { more = true }.buttonStyle(.bordered)
+                        }
                     }
                 }
+                .disabled(bitty.approving)
             }
         }
     }

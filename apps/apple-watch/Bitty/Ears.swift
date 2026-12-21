@@ -16,11 +16,13 @@ final class Ears {
     private var capture: Capture?
 
     /// What was said, or nil when nothing was (within `waitForSpeech`
-    /// seconds) or the microphone isn't allowed.
+    /// seconds), the microphone isn't allowed, or the listening was cancelled
+    /// (stopped, paused): then nothing is recorded, or what was is dropped.
     func listen(waitForSpeech: TimeInterval) async -> Data? {
-        guard await AVAudioApplication.requestRecordPermission() else { return nil }
+        guard await AVAudioApplication.requestRecordPermission(), !Task.isCancelled else { return nil }
         do {
             try await Audio.activate(listening: true)
+            guard !Task.isCancelled else { return nil }
             let input = engine.inputNode
             let format = input.outputFormat(forBus: 0)
             guard let target = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: Self.rate, channels: 1, interleaved: true),
@@ -28,12 +30,13 @@ final class Ears {
             else { return nil }
             let capture = Capture(waitForSpeech: waitForSpeech)
             self.capture = capture
+            // 1,600 frames asked for, 0.1 s at 16 kHz: a hint, the engine picks its own size
             input.installTap(onBus: 0, bufferSize: 1600, format: format, block: Self.tap(capture, converter, target))
             engine.prepare()
             try engine.start()
             let heard = await capture.heard()
             stop()
-            return heard
+            return Task.isCancelled ? nil : heard
         } catch {
             stop()
             return nil
@@ -69,8 +72,11 @@ private final class Capture: @unchecked Sendable {
     static let leastSpeechFrames = 20
     /// the pause that ends it: 800 ms
     static let pauseFrames = 40
-    /// how much louder than the room speech is, and the quietest it may be
-    /// (an RMS of 16-bit samples: about -46 dBFS), for a silent room
+    /// how much louder than the room speech is (3 times its RMS, about
+    /// 10 dB: a voice near the wrist clears a quiet room's hum by more), and
+    /// the quietest it may be (an RMS of 16-bit samples: about -46 dBFS),
+    /// for a silent room. Chosen by ear, not measured on a watch: tune them
+    /// against a real one.
     static let overRoom = 3.0
     static let quietest = 160.0
 
@@ -110,6 +116,7 @@ private final class Capture: @unchecked Sendable {
 
     func take(_ buffer: AVAudioPCMBuffer, converter: AVAudioConverter, target: AVAudioFormat) {
         let ratio = target.sampleRate / buffer.format.sampleRate
+        // room for the resampler's rounding and the samples it held from the last buffer
         guard let out = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 32) else { return }
         var given = false
         converter.convert(to: out, error: nil) { _, status in
@@ -152,7 +159,8 @@ private final class Capture: @unchecked Sendable {
             } else if frames > waitFrames {
                 return finish()
             }
-            // only the second before speech is kept until it starts
+            // only the second before speech is kept until it starts; trimmed
+            // once it's grown to two, so the trim isn't paid on every frame
             if samples.count > Self.frame * Self.preroll * 2 { samples.removeFirst(samples.count - Self.frame * Self.preroll) }
             return
         }
