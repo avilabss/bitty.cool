@@ -61,23 +61,23 @@ class WorkerVoice(
             }
             var rest: Channel<String>? = null
             focus.holding {
-                play { write ->
-                    for ((text, audio) in made) {
-                        val pcm = audio.await()
-                        if (pcm == null) {
-                            // the worker failed: this part and those after it in the watch's voice
-                            val left = Channel<String>(Channel.UNLIMITED).also { rest = it }
-                            left.trySend(text)
-                            launch {
-                                for ((after, ahead) in made) {
-                                    ahead.cancel()
-                                    left.send(after)
-                                }
-                                left.close()
+                for ((text, audio) in made) {
+                    val pcm = audio.await()
+                    if (pcm == null || !play(pcm)) {
+                        // not made, or not heard to its end: this part and
+                        // those after it in the watch's voice. A track that
+                        // broke isn't the worker's doing: only make() tells
+                        // onFailed, which leaves the worker alone for a while
+                        val left = Channel<String>(Channel.UNLIMITED).also { rest = it }
+                        left.trySend(text)
+                        launch {
+                            for ((after, ahead) in made) {
+                                ahead.cancel()
+                                left.send(after)
                             }
-                            break
+                            left.close()
                         }
-                        write(pcm)
+                        break
                     }
                 }
             }
@@ -85,8 +85,14 @@ class WorkerVoice(
         }
     }
 
-    /** Plays what `fill` writes, and returns once it has all been heard. */
-    private suspend fun play(fill: suspend (write: suspend (ByteArray) -> Unit) -> Unit) = withContext(Dispatchers.IO) {
+    /**
+     * Plays one part, and returns once it has all been heard: false when the
+     * track broke, or stopped moving, before that. Each part has a
+     * track of its own: one kept through the wait for the next part runs dry,
+     * and Android then holds a short part back until the buffer fills again
+     * (on a Galaxy Watch Ultra, sentences of a reply were never heard).
+     */
+    private suspend fun play(pcm: ByteArray): Boolean = withContext(Dispatchers.IO) {
         val track = AudioTrack.Builder()
             .setAudioAttributes(Speech.ATTRIBUTES)
             .setAudioFormat(
@@ -99,30 +105,33 @@ class WorkerVoice(
             .setTransferMode(AudioTrack.MODE_STREAM)
             .setBufferSizeInBytes(RATE) // half a second
             .build()
-        var frames = 0
+        val frames = pcm.size / 2
+        // Android starts a track only once its buffer has filled: the silence
+        // after a part shorter than that fills it (stop() would start it too,
+        // but then the track no longer says where it is)
+        val sound = pcm.copyOf((frames + track.bufferSizeInFrames) * 2)
         try {
             track.play()
-            fill { pcm ->
-                var at = 0
-                while (at < pcm.size) {
-                    ensureActive()
-                    val wrote = track.write(pcm, at, minOf(CHUNK, pcm.size - at))
-                    if (wrote <= 0) break
-                    at += wrote
-                }
-                frames += pcm.size / 2
-            }
-            // what's written is still playing: wait for its end, unless the
-            // track stopped moving (its output went away)
+            var at = 0
+            var head = 0
             var stalled = 0
-            var head = track.playbackHeadPosition
             while (head < frames && stalled < STALLED_POLLS) {
                 ensureActive()
-                delay(40)
+                // never blocking: a write waiting on a track that stopped
+                // moving would hold up a tap that hushes her, and the count here
+                val wrote = track.write(sound, at, sound.size - at, AudioTrack.WRITE_NON_BLOCKING)
+                if (wrote < 0) {
+                    Log.w(TAG, "the part stopped playing: $wrote")
+                    return@withContext false
+                }
+                at += wrote
+                delay(POLL_MS)
                 val now = track.playbackHeadPosition
                 stalled = if (now == head) stalled + 1 else 0
                 head = now
             }
+            if (head < frames) Log.w(TAG, "the part stopped moving at $head of $frames")
+            head >= frames
         } finally {
             track.pause()
             track.flush()
@@ -175,13 +184,17 @@ class WorkerVoice(
     private companion object {
         const val TAG = "BittyWorkerVoice"
         const val RATE = 24_000
-        const val CHUNK = 4_800
 
         /** how long one part may take to make */
         const val SAY_S = 8L
 
-        /** a second without the track moving, and it's let go */
-        const val STALLED_POLLS = 25
+        /** how often the track is filled up and asked where it is: often
+         * enough that its half second of buffer never runs dry */
+        const val POLL_MS = 40L
+
+        /** 3 s without the track moving, and it's let go: well over the time
+         * an output that was asleep (Bluetooth earbuds) takes to start */
+        const val STALLED_POLLS = 75
         val JSON = "application/json".toMediaType()
     }
 }
