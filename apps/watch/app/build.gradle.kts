@@ -21,8 +21,8 @@ android {
         // (Wear OS 5 is 34; Wear Compose itself goes down to 25)
         minSdk = 27
         targetSdk = 36
-        versionCode = 110
-        versionName = "1.1.0"
+        versionCode = 111
+        versionName = "1.1.1"
         // watches are ARM; the wake words' native libraries come for every ABI otherwise
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }
