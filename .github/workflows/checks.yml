@@ -111,7 +111,7 @@ jobs:
       - run: npm run build
 
   # BittyKit, the Apple Watch app's core: the app itself needs Xcode 26's
-  # watchOS SDK and is built by hand (apps/apple-watch/README.md)
+  # watchOS SDK and is built and checked by hand (apps/apple-watch/Simulator)
   apple-watch:
     runs-on: macos-latest
     defaults:

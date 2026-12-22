@@ -1,0 +1,27 @@
+# The simulator check's own Xcode project, made by run.sh in its copy of the
+# app, beside project.yml: never part of Bitty.xcodeproj.
+include:
+  - project.yml
+name: BittyCheck
+targets:
+  # what a user does, tapped through on the simulator
+  BittyScenarios:
+    type: bundle.ui-testing
+    platform: watchOS
+    sources: [Simulator/Scenarios]
+    dependencies: [{ target: Bitty }]
+    info: { path: Simulator/Scenarios-Info.plist, properties: { NSAppTransportSecurity: { NSAllowsLocalNetworking: true } } }
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: com.example.bitty.scenarios, TEST_TARGET_NAME: Bitty, SWIFT_VERSION: "5.0" } }
+  # what no tap reaches, run inside the app; Simulator/Copies is the
+  # extensions' own code, which a test can't import (patch.py)
+  BittyInside:
+    type: bundle.unit-test
+    platform: watchOS
+    sources: [Simulator/Inside, Simulator/Copies, { path: ../watch/app/src/main/assets/face, type: folder, buildPhase: resources }]
+    dependencies: [{ target: Bitty }, { package: BittyKit }, { sdk: WidgetKit.framework }]
+    info: { path: Simulator/Inside-Info.plist, properties: { NSAppTransportSecurity: { NSAllowsLocalNetworking: true } } }
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: com.example.bitty.inside, SWIFT_VERSION: "5.0", TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Bitty.app/Bitty", BUNDLE_LOADER: "$(TEST_HOST)" } }
+schemes:
+  BittyCheck:
+    build: { targets: { Bitty: all, BittyScenarios: [test], BittyInside: [test] } }
+    test: { targets: [BittyScenarios, BittyInside] }

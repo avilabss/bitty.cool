@@ -15,6 +15,7 @@ A watch-only SwiftUI app for watchOS 10 and newer that talks to the user's own B
 - `BittyNotifications/`: the notification service extension that opens each push.
 - `BittyWidgets/`: the complication.
 - `Shared/`: what the app and the extension share: the keychain, and the chat in the App Group (`ChatFile` in BittyKit: one file both processes change under a lock, each message added once, with its id).
+- `Simulator/`: the app checked on a simulator against the real server, by hand (its [README](Simulator/README.md)). It runs on a patched copy: a change to the code `patch.py` replaces (the microphone, asking for notifications, the app's scene) changes it too.
 - `project.yml`: the source of `Bitty.xcodeproj` (XcodeGen). Change it, run `xcodegen`, commit both. A folder two targets build (`Shared`) is listed plainly in each: given a `group:` of its own name, XcodeGen loops forever at "Generating project".
 - `Config/`: build settings; the user's team and bundle id in `Local.xcconfig`, which Git ignores.
 
@@ -36,4 +37,5 @@ cd BittyKit && swift test        # on a Mac with only the Command Line Tools, ad
                                  # -Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing
 xcodegen                         # after changing project.yml
 xcodebuild -project Bitty.xcodeproj -scheme Bitty -destination 'generic/platform=watchOS Simulator' build
+Simulator/run.sh                 # every flow on a simulator, about 15 minutes; CI doesn't run it
 ```
