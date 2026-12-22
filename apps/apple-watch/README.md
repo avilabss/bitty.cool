@@ -63,6 +63,9 @@ A debug build may pair with a test server on the Mac running the simulator,
 over plain HTTP to `localhost` (`bitty-server` with `BITTY_PUBLIC_URL` and
 `BITTY_HOST` on it); the release build takes HTTPS only.
 
+After changing the app, `Simulator/run.sh` goes through it on a simulator, tap by
+tap, against the server in this checkout ([Simulator/README.md](Simulator/README.md)).
+
 ## Layout
 
 ```
@@ -75,5 +78,6 @@ BittyNotifications/  opens each push on the watch
 BittyWidgets/        her complication
 Shared/              what the app and the extension share: the keychain, the chat
 Config/              build settings; your team and bundle id in Local.xcconfig
+Simulator/           the whole app checked on a simulator, by hand
 project.yml          the source of Bitty.xcodeproj (XcodeGen)
 ```
