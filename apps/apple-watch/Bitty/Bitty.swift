@@ -230,11 +230,12 @@ final class Bitty {
             if still(home), !busy { show(.offline, "I can't reach home.", inChat: false) }
         }
         await syncSettings()
+        // only while she's free: a question asked meanwhile is the newer
+        // exchange. Before the messages, which then only go into the chat
+        if still(home), !busy, let run = defaults.string(forKey: "run"), self.run == nil { resume(run) }
         await refreshAgents()
         await fetchMessages()
         await refreshCommands()
-        // only while she's free: a question asked meanwhile is the newer exchange
-        if still(home), !busy, let run = defaults.string(forKey: "run"), self.run == nil { resume(run) }
     }
 
     private func learned(_ found: Connected) {
@@ -507,6 +508,9 @@ final class Bitty {
         self.run = run
         let language = defaults.string(forKey: "runLanguage") ?? "en"
         let overheard = defaults.bool(forKey: "runOverheard")
+        // a message she was saying gives way, so a tap is the run's from here
+        voice.stop()
+        caption = ""
         // busy from now, as for a question
         stage = .thinking
         exchange = Task {
