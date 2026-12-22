@@ -7,13 +7,20 @@ listing: you build it in Xcode and sign it with your own Apple Developer
 account, and your server sends it messages with that account's push key.
 
 **New, and not yet run on a real Apple Watch.** It has been built and run on
-the watchOS simulator, on every current screen size, against a real server
-with stand-ins for the assistant, the worker and Apple's push service:
-talking, approvals, Agents, commands, settings, messages, and the network
-coming and going. What a simulator can't show is how well she hears you
-through a wrist's microphone, Apple's push service itself, and opening her
-from the complication, Siri or the Action button. Expect rough edges; an
-issue with what you find helps.
+the watchOS simulator against a real server, with stand-ins for the
+assistant, the worker and Apple's push service: talking, approvals, Agents,
+commands, settings, messages, and the network coming and going, on the 46 and
+49 mm screens, and the main screens on 40, 42 and 44 mm. What a simulator
+can't show:
+
+- how well she hears you through a wrist's microphone;
+- Apple's push service itself, and the notification extension, which opens a
+  message while the app is closed. If it fails, the notification only says
+  "Bitty has a message for you", and the message is in the chat when you open
+  her;
+- opening her from the complication, Siri or the Action button.
+
+Expect rough edges; an issue with what you find helps.
 
 What it can't do, because watchOS doesn't let an app do it: listen all day,
 answer to her name, or tell your voice from others' (all three need the
@@ -81,7 +88,7 @@ registers.
 
 A setting changed in the console, Pause among them, reaches an open Bitty by
 a silent push, and Apple allows few of those: the server sends one every 20
-minutes at most. To quiet her at once, tap her face or switch Pause on the
+minutes at most, and a change made sooner waits until you open her. To quiet her at once, tap her face or switch Pause on the
 watch itself. Opening Bitty always fetches the settings.
 
 ## 4. Pair it
