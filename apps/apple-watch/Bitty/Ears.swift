@@ -6,8 +6,8 @@ import Foundation
 /// start to a pause (`Utterance`).
 @MainActor
 final class Ears {
-    /// The microphone isn't allowed, or gave nothing: the watch's own
-    /// dictation has to take the question.
+    /// The microphone isn't allowed, gave nothing, or was taken away before
+    /// it was all said: the watch's own dictation has to take the question.
     struct Unavailable: Error {}
 
     private let engine = AVAudioEngine()
@@ -49,7 +49,7 @@ final class Ears {
             watching.cancel()
             stop()
             guard !Task.isCancelled else { return nil }
-            if capture.received == 0 { throw Unavailable() }
+            if capture.isCutOff { throw Unavailable() }
             return heard
         } catch {
             stop()
@@ -85,6 +85,8 @@ private final class Capture: @unchecked Sendable {
         utterance = Utterance(waitForSpeech: waitForSpeech)
     }
 
+    var isCutOff: Bool { lock.withLock { utterance.isCutOff } }
+
     /// How many buffers the microphone has given.
     var received: Int { lock.withLock { buffers } }
 
@@ -100,9 +102,13 @@ private final class Capture: @unchecked Sendable {
         }
     }
 
-    /// Ended from outside (a tap, Pause): what was heard so far counts.
+    /// Ended from outside (a tap, Pause, the microphone taken away): what was
+    /// heard so far is dropped.
     func end() {
-        lock.withLock { finish() }
+        lock.withLock {
+            utterance.cutOff()
+            finish()
+        }
     }
 
     func take(_ buffer: AVAudioPCMBuffer, converter: AVAudioConverter, target: AVAudioFormat) {

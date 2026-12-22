@@ -22,7 +22,10 @@ final class Voice: NSObject {
     private let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Double(Server.sayRate), channels: 1, interleaved: false)!
     private var parts: [Part] = []
     private var speaking: Task<Void, Never>?
-    private var spoken: CheckedContinuation<Void, Never>?
+    /// the part being said, and who waits for its end: the end of one stopped
+    /// before it can come late, and isn't this one's
+    private var spoken: (turn: Int, waiting: CheckedContinuation<Void, Never>)?
+    private var turn = 0
 
     override init() {
         super.init()
@@ -57,7 +60,7 @@ final class Voice: NSObject {
         speaking = nil
         synthesizer.stopSpeaking(at: .immediate)
         player.stop()
-        said()
+        if let spoken { said(spoken.turn) }
     }
 
     private func speak(_ part: Part) async {
@@ -72,8 +75,8 @@ final class Voice: NSObject {
         // the worker's request cancelled, not failed: the watch's voice doesn't take over
         guard !Task.isCancelled else { return }
         await withCheckedContinuation { continuation in
-            spoken = continuation
-            let utterance = AVSpeechUtterance(string: part.text)
+            let utterance = Numbered(string: part.text)
+            utterance.turn = began(continuation)
             utterance.voice = Self.watchVoice(for: part.language)
             synthesizer.speak(utterance)
         }
@@ -95,21 +98,27 @@ final class Voice: NSObject {
             return
         }
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            spoken = continuation
-            player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack, completionHandler: Self.played(self))
+            player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack, completionHandler: Self.played(self, began(continuation)))
             player.play()
         }
     }
 
     /// The player's completion, made outside the main actor: it's called on
     /// the audio thread.
-    nonisolated private static func played(_ voice: Voice) -> @Sendable (AVAudioPlayerNodeCompletionCallbackType) -> Void {
-        { _ in Task { @MainActor in voice.said() } }
+    nonisolated private static func played(_ voice: Voice, _ turn: Int) -> @Sendable (AVAudioPlayerNodeCompletionCallbackType) -> Void {
+        { _ in Task { @MainActor in voice.said(turn) } }
     }
 
-    private func said() {
-        spoken?.resume()
-        spoken = nil
+    private func began(_ waiting: CheckedContinuation<Void, Never>) -> Int {
+        turn += 1
+        spoken = (turn, waiting)
+        return turn
+    }
+
+    private func said(_ which: Int?) {
+        guard let spoken, spoken.turn == which else { return }
+        self.spoken = nil
+        spoken.waiting.resume()
     }
 
     /// The watch's voice picked for `language` (Settings), else the system's
@@ -129,13 +138,21 @@ final class Voice: NSObject {
     }
 }
 
+/// What the watch's own voice says, by its turn.
+private final class Numbered: AVSpeechUtterance, @unchecked Sendable {
+    // set once, before it's spoken
+    var turn = 0
+}
+
 // the synthesizer may tell from any thread: each hops to the main actor
 extension Voice: AVSpeechSynthesizerDelegate {
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        Task { @MainActor in said() }
+        let turn = (utterance as? Numbered)?.turn
+        Task { @MainActor in said(turn) }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        Task { @MainActor in said() }
+        let turn = (utterance as? Numbered)?.turn
+        Task { @MainActor in said(turn) }
     }
 }

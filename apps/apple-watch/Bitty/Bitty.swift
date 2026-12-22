@@ -244,11 +244,15 @@ final class Bitty {
 
     // MARK: Talking
 
-    /// A tap on her face: stops whatever she's doing (saying a message
-    /// among it), or listens.
+    /// A tap on her face: stops whatever she's doing, or listens. A message
+    /// she's saying is only silenced: a run left from before may still be
+    /// about to be picked up (`opened`).
     func tap() {
-        if busy || voice.speaks {
+        if busy {
             stop()
+        } else if voice.speaks {
+            voice.stop()
+            rest()
         } else {
             listen()
         }
@@ -843,10 +847,11 @@ final class Bitty {
         mood = .speaking
         then = nil
         say(spokenPart(text), language: Languages.of(text: text, heardAs: nil, second: settings.secondLanguage, detect: Self.detect))
+        let words = caption
         Task {
             await voice.finished()
-            // unless she was stopped, or asked something, meanwhile
-            if !busy, mood == .speaking { show(.happy, caption, inChat: false) }
+            // unless she was stopped, or says something else, meanwhile
+            if !busy, mood == .speaking, caption == words { show(.happy, caption, inChat: false) }
         }
     }
 

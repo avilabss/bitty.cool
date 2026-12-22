@@ -47,18 +47,31 @@ public struct Utterance {
     private var spoken = 0
     private var quiet = 0
 
-    /// Nothing more is taken: it ended, or nothing was said in time.
+    /// Nothing more is taken: it ended, nothing was said in time, or it was
+    /// cut off.
     public private(set) var done = false
+
+    /// The microphone was taken away before it ended.
+    public private(set) var isCutOff = false
 
     /// `waitForSpeech`: how many seconds to wait for it to start.
     public init(waitForSpeech: TimeInterval) {
         waitFrames = Int(waitForSpeech * 50)
     }
 
-    /// What was said, so far or in all; nil when nothing was.
+    /// What was said, whole; nil when nothing was, it isn't over yet, or it
+    /// was cut off: half a command isn't the command.
     public var said: Data? {
-        guard started, spoken >= Self.leastSpeechFrames else { return nil }
+        guard done, !isCutOff, started, spoken >= Self.leastSpeechFrames else { return nil }
         return samples.withUnsafeBufferPointer { Data(buffer: $0) }
+    }
+
+    /// The microphone is gone: what was heard is dropped, unless it was over.
+    public mutating func cutOff() {
+        guard !done else { return }
+        done = true
+        isCutOff = true
+        samples = []
     }
 
     public mutating func hear(_ heard: [Int16]) {
