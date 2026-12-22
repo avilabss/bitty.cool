@@ -1,0 +1,702 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0183BF9F8F851E40960C61E1 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B954936DA8A9D1DE0CF032B /* Store.swift */; };
+		0800961AB7909D0D384D79CF /* Colours.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DBE1872CAC07B45FCD7D45D /* Colours.swift */; };
+		0E805B227FFF3D0F953BC3E8 /* BittyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31CB113437C48B313BC2CE85 /* BittyApp.swift */; };
+		1F48ADFEF1548915BC83A787 /* BittyKit in Frameworks */ = {isa = PBXBuildFile; productRef = DBFB7CAC898EA18BDF273208 /* BittyKit */; };
+		24BEAAC3F0A9DB53F1A7E393 /* face in Resources */ = {isa = PBXBuildFile; fileRef = 8CFCDBCCCFB46EE668B5DE2C /* face */; };
+		2E53F52670FF0CC412D5B021 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05E2668A5B8264AA3EB33F16 /* Palette.swift */; };
+		3270B386C1769C3EF8F1F4EF /* PairingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE353890D5825B19C66003BA /* PairingView.swift */; };
+		39EDC4EC58BC96476EEED45C /* FaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3170D00EF084A84C6BE9C2F /* FaceView.swift */; };
+		4529940FF8E5B2BCB151350D /* BittyKit in Frameworks */ = {isa = PBXBuildFile; productRef = B20D93666B3539B26D0AB65B /* BittyKit */; };
+		46166565E672B3612AE96E58 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B954936DA8A9D1DE0CF032B /* Store.swift */; };
+		5D07BB0B45D15C3E179D3D97 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAD7125CD385BF6193E039E3 /* RootView.swift */; };
+		5D2C0069B1570F1CEF9ED420 /* Intents.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1B9140D78F9617C32064E44 /* Intents.swift */; };
+		65BCB8D16233A16173D41311 /* BittyNotifications.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 982691D1A3FD8EF153A4B718 /* BittyNotifications.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		74FD7EB00568B02C6AD771D6 /* SettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D225039B7E447A5F813946A /* SettingsPage.swift */; };
+		76533E2642F51459E11D7617 /* AgentsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC416903CA8C21C11FA6EF37 /* AgentsPage.swift */; };
+		7CC91FE82ECE2E797AC41343 /* face-tall in Resources */ = {isa = PBXBuildFile; fileRef = FD0CDF96B0A5417BA6FC98E5 /* face-tall */; };
+		8CE1CCF256C56D6950A210E0 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC35E72EEF358539EFE985CC /* NotificationService.swift */; };
+		A1324DD0661E1ABE64307299 /* Ears.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C4F525331A02ACB80CCF30 /* Ears.swift */; };
+		A6EA59487C1B40806B79AB82 /* BittyWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2F2EFBC00C40B052F9D1F92 /* BittyWidgets.swift */; };
+		A7CD8572946A9529890CC3AF /* Voice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 312B61591BA80311EB7A7851 /* Voice.swift */; };
+		A7FD9DB999BAFB0A9FDE2FEE /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 019E7F53972E28789D43BD36 /* WidgetKit.framework */; };
+		D12B5D48C3DA31D76E65D3C4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3B4D6AE37E0B36EF6CB726B8 /* Assets.xcassets */; };
+		DB968966F34124F14CF33EBC /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B8C09F016B4577F09E9FEE36 /* SwiftUI.framework */; };
+		E1A349381F204D53A5682468 /* Bitty.swift in Sources */ = {isa = PBXBuildFile; fileRef = C607F150B1885B911A067E12 /* Bitty.swift */; };
+		E54178EE2DFCAA551642E93F /* BittyKit in Frameworks */ = {isa = PBXBuildFile; productRef = E61A128BE8F89CB1C42D126D /* BittyKit */; };
+		F265B3FB4DAD302A1DB0D522 /* BittyWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 793A55B8DED889077A60C42F /* BittyWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A3C983183E91ED835400EA79 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4551A2636F799BE731EA03CE /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CCA70BBE4A989530647CA836;
+			remoteInfo = BittyWidgets;
+		};
+		E4EE96FFD103ACB539BA9054 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4551A2636F799BE731EA03CE /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C5E31D16DA35EAA871987806;
+			remoteInfo = BittyNotifications;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		74C0980A754061362326576C /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				65BCB8D16233A16173D41311 /* BittyNotifications.appex in Embed Foundation Extensions */,
+				F265B3FB4DAD302A1DB0D522 /* BittyWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		019E7F53972E28789D43BD36 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		05E2668A5B8264AA3EB33F16 /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
+		1B954936DA8A9D1DE0CF032B /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
+		31029B34DD2E59554AC28159 /* BittyNotifications.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BittyNotifications.entitlements; sourceTree = "<group>"; };
+		312B61591BA80311EB7A7851 /* Voice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Voice.swift; sourceTree = "<group>"; };
+		31CB113437C48B313BC2CE85 /* BittyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BittyApp.swift; sourceTree = "<group>"; };
+		3B4D6AE37E0B36EF6CB726B8 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		3DBE1872CAC07B45FCD7D45D /* Colours.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Colours.swift; sourceTree = "<group>"; };
+		5C5C33885C97FCE1C09401D3 /* Bitty.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Bitty.entitlements; sourceTree = "<group>"; };
+		5D225039B7E447A5F813946A /* SettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPage.swift; sourceTree = "<group>"; };
+		5EE6482DF0565CD86773BAA5 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		72D83E39D94ECCF30084EDF5 /* Bitty.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Bitty.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		793A55B8DED889077A60C42F /* BittyWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BittyWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		7CABE744616B653C60A6AD19 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		7EBC7315F2C24B3AF2B816DA /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
+		8CFCDBCCCFB46EE668B5DE2C /* face */ = {isa = PBXFileReference; lastKnownFileType = folder; name = face; path = ../watch/app/src/main/assets/face; sourceTree = SOURCE_ROOT; };
+		982691D1A3FD8EF153A4B718 /* BittyNotifications.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BittyNotifications.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A0C4F525331A02ACB80CCF30 /* Ears.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ears.swift; sourceTree = "<group>"; };
+		A944C2ADA88E02CBEED56007 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
+		A978CDCF058EF36EB9AD2332 /* BittyKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = BittyKit; path = BittyKit; sourceTree = SOURCE_ROOT; };
+		A98F30C34999F1E4E2451EB1 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		B8C09F016B4577F09E9FEE36 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		BAD7125CD385BF6193E039E3 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		C607F150B1885B911A067E12 /* Bitty.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bitty.swift; sourceTree = "<group>"; };
+		CC416903CA8C21C11FA6EF37 /* AgentsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentsPage.swift; sourceTree = "<group>"; };
+		D3170D00EF084A84C6BE9C2F /* FaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceView.swift; sourceTree = "<group>"; };
+		DE353890D5825B19C66003BA /* PairingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingView.swift; sourceTree = "<group>"; };
+		E1B9140D78F9617C32064E44 /* Intents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Intents.swift; sourceTree = "<group>"; };
+		E2F2EFBC00C40B052F9D1F92 /* BittyWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BittyWidgets.swift; sourceTree = "<group>"; };
+		EC35E72EEF358539EFE985CC /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
+		FD0CDF96B0A5417BA6FC98E5 /* face-tall */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "face-tall"; path = "../watch/app/src/main/assets/face-tall"; sourceTree = SOURCE_ROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		502BB863EDB99EBC0743D564 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1F48ADFEF1548915BC83A787 /* BittyKit in Frameworks */,
+				A7FD9DB999BAFB0A9FDE2FEE /* WidgetKit.framework in Frameworks */,
+				DB968966F34124F14CF33EBC /* SwiftUI.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8F5B3A13880DD6DCB997D517 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E54178EE2DFCAA551642E93F /* BittyKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C1903F9952E571A4125D2101 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4529940FF8E5B2BCB151350D /* BittyKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		020AE718A59CDA1520FE27BF = {
+			isa = PBXGroup;
+			children = (
+				8CFCDBCCCFB46EE668B5DE2C /* face */,
+				FD0CDF96B0A5417BA6FC98E5 /* face-tall */,
+				C1A46E8C4014AA2692E19112 /* Bitty */,
+				9B2284A1F17E1FB2CB29D9A5 /* BittyNotifications */,
+				69591749782184E019FDA3B6 /* BittyWidgets */,
+				85CFB0BAF66B0A25CBCB5044 /* Config */,
+				103319BCCFD99DE05656F7E6 /* Packages */,
+				122C90CF6312D7C32BB4629D /* Shared */,
+				6DCCEB15FA2CC210970E9000 /* Frameworks */,
+				DF658EBB0BB1426126D27DC8 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		103319BCCFD99DE05656F7E6 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				A978CDCF058EF36EB9AD2332 /* BittyKit */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		122C90CF6312D7C32BB4629D /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				1B954936DA8A9D1DE0CF032B /* Store.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		69591749782184E019FDA3B6 /* BittyWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				E2F2EFBC00C40B052F9D1F92 /* BittyWidgets.swift */,
+				7CABE744616B653C60A6AD19 /* Info.plist */,
+			);
+			path = BittyWidgets;
+			sourceTree = "<group>";
+		};
+		6DCCEB15FA2CC210970E9000 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				B8C09F016B4577F09E9FEE36 /* SwiftUI.framework */,
+				019E7F53972E28789D43BD36 /* WidgetKit.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		85CFB0BAF66B0A25CBCB5044 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				7EBC7315F2C24B3AF2B816DA /* Debug.xcconfig */,
+				A944C2ADA88E02CBEED56007 /* Release.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		9B2284A1F17E1FB2CB29D9A5 /* BittyNotifications */ = {
+			isa = PBXGroup;
+			children = (
+				31029B34DD2E59554AC28159 /* BittyNotifications.entitlements */,
+				5EE6482DF0565CD86773BAA5 /* Info.plist */,
+				EC35E72EEF358539EFE985CC /* NotificationService.swift */,
+			);
+			path = BittyNotifications;
+			sourceTree = "<group>";
+		};
+		C1A46E8C4014AA2692E19112 /* Bitty */ = {
+			isa = PBXGroup;
+			children = (
+				CC416903CA8C21C11FA6EF37 /* AgentsPage.swift */,
+				3B4D6AE37E0B36EF6CB726B8 /* Assets.xcassets */,
+				5C5C33885C97FCE1C09401D3 /* Bitty.entitlements */,
+				C607F150B1885B911A067E12 /* Bitty.swift */,
+				31CB113437C48B313BC2CE85 /* BittyApp.swift */,
+				3DBE1872CAC07B45FCD7D45D /* Colours.swift */,
+				A0C4F525331A02ACB80CCF30 /* Ears.swift */,
+				D3170D00EF084A84C6BE9C2F /* FaceView.swift */,
+				A98F30C34999F1E4E2451EB1 /* Info.plist */,
+				E1B9140D78F9617C32064E44 /* Intents.swift */,
+				DE353890D5825B19C66003BA /* PairingView.swift */,
+				05E2668A5B8264AA3EB33F16 /* Palette.swift */,
+				BAD7125CD385BF6193E039E3 /* RootView.swift */,
+				5D225039B7E447A5F813946A /* SettingsPage.swift */,
+				312B61591BA80311EB7A7851 /* Voice.swift */,
+			);
+			path = Bitty;
+			sourceTree = "<group>";
+		};
+		DF658EBB0BB1426126D27DC8 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				72D83E39D94ECCF30084EDF5 /* Bitty.app */,
+				982691D1A3FD8EF153A4B718 /* BittyNotifications.appex */,
+				793A55B8DED889077A60C42F /* BittyWidgets.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		324B5F623F44E2732E6EB0C7 /* Bitty */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FA9046A9FB337F7484280A57 /* Build configuration list for PBXNativeTarget "Bitty" */;
+			buildPhases = (
+				CBA3D8F90999066C7C090175 /* Sources */,
+				918D766DD5A1C5BFC22972A9 /* Resources */,
+				C1903F9952E571A4125D2101 /* Frameworks */,
+				74C0980A754061362326576C /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BB2465702F9D08AD91648849 /* PBXTargetDependency */,
+				F3C312612428251741DCBE04 /* PBXTargetDependency */,
+			);
+			name = Bitty;
+			packageProductDependencies = (
+				B20D93666B3539B26D0AB65B /* BittyKit */,
+			);
+			productName = Bitty;
+			productReference = 72D83E39D94ECCF30084EDF5 /* Bitty.app */;
+			productType = "com.apple.product-type.application";
+		};
+		C5E31D16DA35EAA871987806 /* BittyNotifications */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 63C5851D0B1A0DC56FE59C7D /* Build configuration list for PBXNativeTarget "BittyNotifications" */;
+			buildPhases = (
+				9EEE97B4CB2736A5307EE34C /* Sources */,
+				8F5B3A13880DD6DCB997D517 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BittyNotifications;
+			packageProductDependencies = (
+				E61A128BE8F89CB1C42D126D /* BittyKit */,
+			);
+			productName = BittyNotifications;
+			productReference = 982691D1A3FD8EF153A4B718 /* BittyNotifications.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		CCA70BBE4A989530647CA836 /* BittyWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8B05190C2A0B9C44EDCD3F95 /* Build configuration list for PBXNativeTarget "BittyWidgets" */;
+			buildPhases = (
+				40262A45D3E340C3236459B8 /* Sources */,
+				607F96683842C0260D2D72D1 /* Resources */,
+				502BB863EDB99EBC0743D564 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BittyWidgets;
+			packageProductDependencies = (
+				DBFB7CAC898EA18BDF273208 /* BittyKit */,
+			);
+			productName = BittyWidgets;
+			productReference = 793A55B8DED889077A60C42F /* BittyWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		4551A2636F799BE731EA03CE /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					324B5F623F44E2732E6EB0C7 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					C5E31D16DA35EAA871987806 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					CCA70BBE4A989530647CA836 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = E3FE3E62E14ED5A335D27A51 /* Build configuration list for PBXProject "Bitty" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 020AE718A59CDA1520FE27BF;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				5BF7936480AB86848CB8C10C /* XCLocalSwiftPackageReference "BittyKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = DF658EBB0BB1426126D27DC8 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				324B5F623F44E2732E6EB0C7 /* Bitty */,
+				C5E31D16DA35EAA871987806 /* BittyNotifications */,
+				CCA70BBE4A989530647CA836 /* BittyWidgets */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		607F96683842C0260D2D72D1 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				24BEAAC3F0A9DB53F1A7E393 /* face in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		918D766DD5A1C5BFC22972A9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D12B5D48C3DA31D76E65D3C4 /* Assets.xcassets in Resources */,
+				7CC91FE82ECE2E797AC41343 /* face-tall in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		40262A45D3E340C3236459B8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A6EA59487C1B40806B79AB82 /* BittyWidgets.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9EEE97B4CB2736A5307EE34C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8CE1CCF256C56D6950A210E0 /* NotificationService.swift in Sources */,
+				46166565E672B3612AE96E58 /* Store.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CBA3D8F90999066C7C090175 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				76533E2642F51459E11D7617 /* AgentsPage.swift in Sources */,
+				E1A349381F204D53A5682468 /* Bitty.swift in Sources */,
+				0E805B227FFF3D0F953BC3E8 /* BittyApp.swift in Sources */,
+				0800961AB7909D0D384D79CF /* Colours.swift in Sources */,
+				A1324DD0661E1ABE64307299 /* Ears.swift in Sources */,
+				39EDC4EC58BC96476EEED45C /* FaceView.swift in Sources */,
+				5D2C0069B1570F1CEF9ED420 /* Intents.swift in Sources */,
+				3270B386C1769C3EF8F1F4EF /* PairingView.swift in Sources */,
+				2E53F52670FF0CC412D5B021 /* Palette.swift in Sources */,
+				5D07BB0B45D15C3E179D3D97 /* RootView.swift in Sources */,
+				74FD7EB00568B02C6AD771D6 /* SettingsPage.swift in Sources */,
+				0183BF9F8F851E40960C61E1 /* Store.swift in Sources */,
+				A7CD8572946A9529890CC3AF /* Voice.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		BB2465702F9D08AD91648849 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C5E31D16DA35EAA871987806 /* BittyNotifications */;
+			targetProxy = E4EE96FFD103ACB539BA9054 /* PBXContainerItemProxy */;
+		};
+		F3C312612428251741DCBE04 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CCA70BBE4A989530647CA836 /* BittyWidgets */;
+			targetProxy = A3C983183E91ED835400EA79 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		064C6AF77BCAC2DA4B42BD56 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7EBC7315F2C24B3AF2B816DA /* Debug.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		21BABFB98723B56621FBAC43 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = BittyNotifications/BittyNotifications.entitlements;
+				INFOPLIST_FILE = BittyNotifications/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BITTY_BUNDLE_ID).notifications";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Release;
+		};
+		49117D761A639ABC271A4E11 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = BittyNotifications/BittyNotifications.entitlements;
+				INFOPLIST_FILE = BittyNotifications/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BITTY_BUNDLE_ID).notifications";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Debug;
+		};
+		72A443431FBF01B278D0FEDE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Bitty/Bitty.entitlements;
+				INFOPLIST_FILE = Bitty/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BITTY_BUNDLE_ID)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Debug;
+		};
+		9B8D11F1405ECB315712C8E5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A944C2ADA88E02CBEED56007 /* Release.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		E83D5DCE1BF5E3B2BB63BF75 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = BittyWidgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BITTY_BUNDLE_ID).widgets";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Release;
+		};
+		FDC57F7E13A342336D6C6B18 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Bitty/Bitty.entitlements;
+				INFOPLIST_FILE = Bitty/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BITTY_BUNDLE_ID)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Release;
+		};
+		FEFBDCA298D1582F3E238682 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = BittyWidgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BITTY_BUNDLE_ID).widgets";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		63C5851D0B1A0DC56FE59C7D /* Build configuration list for PBXNativeTarget "BittyNotifications" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				49117D761A639ABC271A4E11 /* Debug */,
+				21BABFB98723B56621FBAC43 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		8B05190C2A0B9C44EDCD3F95 /* Build configuration list for PBXNativeTarget "BittyWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FEFBDCA298D1582F3E238682 /* Debug */,
+				E83D5DCE1BF5E3B2BB63BF75 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E3FE3E62E14ED5A335D27A51 /* Build configuration list for PBXProject "Bitty" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				064C6AF77BCAC2DA4B42BD56 /* Debug */,
+				9B8D11F1405ECB315712C8E5 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		FA9046A9FB337F7484280A57 /* Build configuration list for PBXNativeTarget "Bitty" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				72A443431FBF01B278D0FEDE /* Debug */,
+				FDC57F7E13A342336D6C6B18 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		5BF7936480AB86848CB8C10C /* XCLocalSwiftPackageReference "BittyKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = BittyKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		B20D93666B3539B26D0AB65B /* BittyKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BittyKit;
+		};
+		DBFB7CAC898EA18BDF273208 /* BittyKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BittyKit;
+		};
+		E61A128BE8F89CB1C42D126D /* BittyKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BittyKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 4551A2636F799BE731EA03CE /* Project object */;
+}

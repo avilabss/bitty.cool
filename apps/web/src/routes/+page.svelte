@@ -17,8 +17,8 @@
 	const NEEDS = [
 		{
 			need: true,
-			name: 'A Wear OS watch',
-			what: 'On Wear OS 5 or newer (the watch’s Settings, About watch, Software says which).'
+			name: 'A watch',
+			what: 'On Wear OS 5 or newer (the watch’s Settings, About watch, Software says which), or a standalone Android watch on Android 8.1 or newer (new: so far run only on emulators).'
 		},
 		{
 			need: true,
@@ -288,9 +288,12 @@ adb install-multiple bitty-watch.apk bitty-watch.dm</code
 				<details>
 					<summary>Which watches does she run on?</summary>
 					<p>
-						Wear OS 5 or newer (Android 14). Not an Apple Watch, and not a watch on another system
-						(Fitbit, Garmin, or Galaxy Watches before Wear OS). There’s no phone app: the watch
-						reaches her server however it’s online, through Wi-Fi, your phone or LTE.
+						Wear OS 5 or newer (Android 14), and standalone Android watches that run Android 8.1 or
+						newer themselves (listening all day needs Android 10 there; new, and so far run only on
+						emulators). An Apple Watch only if you build her app yourself in Xcode (new, and so far
+						run only on the simulator). Not a watch on another system (Fitbit, Garmin, or Galaxy
+						Watches before Wear OS). There’s no phone app: the watch reaches her server however it’s
+						online, through Wi-Fi, your phone or LTE.
 					</p>
 				</details>
 				<details>
@@ -303,16 +306,19 @@ adb install-multiple bitty-watch.apk bitty-watch.dm</code
 							>adb install-multiple</code
 						>
 						over wireless debugging: the <a href={resolve('/docs/install')}>install guide</a> has the
-						way around it.
+						way around it, and the way onto a standalone Android watch older than Android 11, over its
+						cable.
 					</p>
 				</details>
 				<details>
 					<summary>Do I need a GPU?</summary>
 					<p>
 						No. Without the worker, the watch hears and speaks with its own speech recognition and
-						voices, and what Listen all day records waits on your server until you add one. With an
-						NVIDIA GPU (8 GB), she hears better, speaks with her own voice, and the day gets its
-						transcript. The worker can run on another machine than her server.
+						voices (a standalone Android watch has them only with Google’s app and a text-to-speech
+						engine installed; else you type to her), and what Listen all day records waits on your
+						server until you add one. With an NVIDIA GPU (8 GB), she hears better, speaks with her
+						own voice, and the day gets its transcript. The worker can run on another machine than
+						her server.
 					</p>
 				</details>
 				<details>

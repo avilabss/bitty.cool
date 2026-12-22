@@ -1,5 +1,6 @@
 package cool.bitty.watch
 
+import android.os.Build
 import cool.bitty.watch.server.Connected
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -21,9 +22,14 @@ object MicGate {
         val wanted: Boolean get() = allDay || names != null
     }
 
-    /** The background microphone as `talk` has it: nothing while paused. */
-    fun background(talk: Talk): Background =
-        if (talk.paused) Background(allDay = false, names = null) else Background(talk.ambient, names(talk))
+    /** Whether this watch can listen all day: what it keeps is Ogg Opus, which
+     * Android encodes from 10 on. Her names need no encoder. */
+    val keepsAudio: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+
+    /** The background microphone as `talk` has it: nothing while paused, and
+     * not all day where it can't be kept. */
+    fun background(talk: Talk, keeps: Boolean = keepsAudio): Background =
+        if (talk.paused) Background(allDay = false, names = null) else Background(talk.ambient && keeps, names(talk))
 
     /** The names she answers to now: none unless it's on, she isn't paused,
      * and the worker's ears can hear what's said around them (they alone

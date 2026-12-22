@@ -1,13 +1,14 @@
 import hashlib
 import importlib.util
 import json
+import math
 from datetime import datetime
 from pathlib import Path
 
 import pytest
 from PIL import Image, ImageChops
 
-from bitty_face import clock, export, palette
+from bitty_face import clock, export, palette, tokens
 from bitty_face.face import (
     BROWS_END,
     EYES_START,
@@ -21,9 +22,12 @@ from bitty_face.face import (
 
 APPS = Path(__file__).parents[3] / "apps"
 # where the apps that can't run Python keep the face `bitty-face-export` wrote
+WATCH = APPS / "watch" / "app" / "src" / "main" / "assets"
 EXPORTS = {
     "site": APPS / "web" / "static" / "face",
-    "watch": APPS / "watch" / "app" / "src" / "main" / "assets" / "face",
+    "watch": WATCH / "face",
+    "watch, square": WATCH / "face-square",
+    "watch, tall": WATCH / "face-tall",
 }
 
 
@@ -145,13 +149,56 @@ def test_a_frame_is_its_glass_where_nothing_is_drawn() -> None:
     assert 0 < BROWS_END < EYES_START < UNITS
 
 
+def lit(frame: Image.Image, behind: Image.Image) -> tuple[int, int, int, int]:
+    """The box around what `frame` adds to its glass. Its faintest glow is
+    left out, so the box is the features'; any cutoff does, as long as the
+    frames compared use the same one."""
+    added = ImageChops.difference(frame, behind).convert("L")
+    return added.point(lambda v: v > 40 and 255).getbbox()
+
+
+def test_a_tall_glass_is_the_squares_with_plain_rows_in_its_middle() -> None:
+    # its light stays in its corners, however tall the screen: the gloss comes
+    # down the left edge to the end of its curve, the sweep up the right edge
+    # to the end of its, and the rows between are the fill alone
+    size, height = 32, 38
+    square, tall = glass(size), glass(size, height)
+    assert tall.size == (size, height)
+    gloss = math.ceil(tokens.GLOSS_CURVE[-1][1] / UNITS * size)  # rows from the top
+    sweep = size - math.floor(tokens.SWEEP_CURVE[-1][1] / UNITS * size)  # from the bottom
+    top = (0, 0, size, gloss)
+    assert tall.crop(top).tobytes() == square.crop(top).tobytes()
+    assert (
+        tall.crop((0, height - sweep, size, height)).tobytes()
+        == square.crop((0, size - sweep, size, size)).tobytes()
+    )
+    assert len(tall.crop((0, gloss, size, height - sweep)).getcolors()) == 1
+
+
+def test_a_tall_screen_has_the_square_face_in_its_middle() -> None:
+    for pose in (Pose(), Pose(question=1), Pose(zs=(0.75,))):
+        left, top, right, bottom = lit(draw(32, pose, 1), glass(32))
+        # three rows down: half the six added, a whole cell so glyphs stay crisp
+        assert lit(draw(32, pose, 1, height=38), glass(32, 38)) == (
+            left,
+            top + 3,
+            right,
+            bottom + 3,
+        )
+
+
+def test_a_round_screen_is_never_tall() -> None:
+    with pytest.raises(ValueError):
+        draw(32, Pose(), 1, round_screen=True, height=38)
+
+
 @pytest.mark.parametrize("app", sorted(EXPORTS))
 def test_the_apps_copies_are_current(app: str, tmp_path: Path) -> None:
     # the site and the watch play what `bitty-face-export` wrote; run it again
     # for each after a change
     assets = EXPORTS[app]
     manifest = json.loads((assets / "face.json").read_text())
-    export.export(tmp_path, manifest["size"], manifest["round"])
+    export.export(tmp_path, manifest["size"], manifest["round"], manifest.get("height"))
 
     written = sorted(path.name for path in tmp_path.iterdir())
     assert written == sorted(path.name for path in assets.iterdir())

@@ -51,7 +51,7 @@ fun SettingsPage(talk: Talk, known: Known, onPause: (Boolean) -> Unit, onOpen: (
         Row(
             "Listening",
             listOfNotNull(
-                "all day".takeIf { talk.ambient },
+                "all day".takeIf { talk.ambient && MicGate.keepsAudio },
                 "her name".takeIf { talk.wake },
                 "only my voice".takeIf { talk.onlyMe },
             ).joinToString(", ").ifEmpty { "Only when opened" }.replaceFirstChar(Char::uppercase),
@@ -154,7 +154,8 @@ fun SecondLanguagePicker(talk: Talk, onPick: (String?) -> Unit) = SettingsList("
 @Composable
 fun ListeningSettings(bitty: Bitty, talk: Talk, onOpen: (Opened) -> Unit) = SettingsList("Listening") {
     if (talk.connected.listening) item {
-        Switch("Listen all day", talk.ambient, bitty::setAmbient, "For the day's transcript")
+        if (MicGate.keepsAudio) Switch("Listen all day", talk.ambient, bitty::setAmbient, "For the day's transcript")
+        else Hint("Listening all day needs Android 10 or newer.")
     }
     // the worker's ears confirm each call
     if (talk.connected.worker) item {

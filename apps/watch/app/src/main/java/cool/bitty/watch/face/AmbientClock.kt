@@ -24,15 +24,17 @@ fun AmbientClock(face: Face, time: LocalTime, modifier: Modifier = Modifier) {
     }
     val (pixels, width) = clock ?: return
     val cells = face.manifest.size
+    val rows = face.manifest.rows
     val minute = time.hour * 60 + time.minute
     val image = remember(pixels, minute) {
-        val still = Clock.ambient(Clock.still(face.manifest, pixels, width, time), cells)
-        Bitmap.createBitmap(still, cells, cells, Bitmap.Config.ARGB_8888).asImageBitmap()
+        val still = Clock.ambient(Clock.still(face.manifest, pixels, width, time), cells, face.manifest.round)
+        Bitmap.createBitmap(still, cells, rows, Bitmap.Config.ARGB_8888).asImageBitmap()
     }
     LedImage(
         image = { image },
         cells = cells,
         modifier = modifier,
+        rows = rows,
         shift = IntOffset((minute % 3 - 1) * BURN_IN_SHIFT, (minute / 3 % 3 - 1) * BURN_IN_SHIFT),
     )
 }

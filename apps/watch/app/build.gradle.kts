@@ -17,10 +17,12 @@ android {
 
     defaultConfig {
         applicationId = "cool.bitty.watch"
-        minSdk = 34 // Wear OS 5
+        // Android 8.1: the oldest that standalone Android watches still run
+        // (Wear OS 5 is 34; Wear Compose itself goes down to 25)
+        minSdk = 27
         targetSdk = 36
-        versionCode = 101
-        versionName = "1.0.1"
+        versionCode = 110
+        versionName = "1.1.0"
         // watches are ARM; the wake words' native libraries come for every ABI otherwise
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }

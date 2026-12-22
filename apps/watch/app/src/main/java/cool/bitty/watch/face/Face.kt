@@ -27,11 +27,13 @@ enum class Mood(val key: String) {
 }
 
 /** `face.json`: where each mood's frames are in its sheet and how long they
- * last. The clock is left for later. */
+ * last. The clock is left for later. Tiles are `size` cells wide and [rows]
+ * tall: a tall export's are taller than wide. */
 @Serializable
 data class Manifest(
     val size: Int,
     val round: Boolean = false,
+    val height: Int? = null,
     val columns: Int,
     val frameMs: Int,
     val moods: Map<String, Loop>,
@@ -60,6 +62,9 @@ data class Manifest(
     @Serializable
     data class ClockFace(val start: Int)
 
+    /** cells down a tile */
+    val rows: Int get() = height ?: size
+
     fun loop(mood: Mood): Loop =
         moods[mood.key] ?: error("face.json has no ${mood.key}; export the face again")
 
@@ -70,7 +75,7 @@ data class Manifest(
     fun frame(mood: Mood, ms: Long): Int = ((ms / frameMs) % loop(mood).frames).toInt()
 
     /** The top left corner of a frame's tile in its sheet. */
-    fun tile(frame: Int): IntOffset = IntOffset((frame % columns) * size, (frame / columns) * size)
+    fun tile(frame: Int): IntOffset = IntOffset((frame % columns) * size, (frame / columns) * rows)
 
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
@@ -80,12 +85,12 @@ data class Manifest(
 }
 
 /**
- * The face exported to `assets/face`. A mood's sheet (a few hundred KB once
- * decoded) is decoded off the main thread before it's first shown
- * ([prepare]), and only the last few are kept: a watch short of memory kills
- * the biggest apps first. Use it from the main thread.
+ * The face exported to `assets/<dir>`, the export for this screen's shape. A
+ * mood's sheet (a few hundred KB once decoded) is decoded off the main thread
+ * before it's first shown ([prepare]), and only the last few are kept: a watch
+ * short of memory kills the biggest apps first. Use it from the main thread.
  */
-class Face(val manifest: Manifest, private val assets: AssetManager) {
+class Face(val manifest: Manifest, private val assets: AssetManager, private val dir: String) {
     private val sheets = object : LinkedHashMap<String, ImageBitmap>(KEPT, 0.75f, true) {
         override fun removeEldestEntry(eldest: Map.Entry<String, ImageBitmap>) = size > KEPT
     }
@@ -114,19 +119,33 @@ class Face(val manifest: Manifest, private val assets: AssetManager) {
         return pixels to bitmap.width
     }
 
-    private fun decode(name: String): Bitmap = assets.open("$DIR/$name").use { BitmapFactory.decodeStream(it) }
+    private fun decode(name: String): Bitmap = assets.open("$dir/$name").use { BitmapFactory.decodeStream(it) }
 
     companion object {
-        private const val DIR = "face"
+        /** packages/face's exports for the watch: round (Wear OS's screens),
+         * square, and tall (a rectangular watch's) */
+        private val EXPORTS = listOf("face", "face-square", "face-tall")
 
         /** The mood on screen, the next one and the one after it, and idle,
          * which most end on. */
         private const val KEPT = 4
 
-        /** Reads the manifest and decodes idle, the first face shown. */
-        fun load(assets: AssetManager): Face {
-            val manifest = assets.open("$DIR/face.json").use { Manifest.parse(it.reader().readText()) }
-            return Face(manifest, assets).also { it.sheet(Mood.Idle) }
+        /** The export that fills most of a screen `width` by `height` pixels
+         * in whole LEDs, as [LedImage] draws it; on a round one, the round export. */
+        fun fitting(exports: Map<String, Manifest>, round: Boolean, width: Int, height: Int): String =
+            exports.filterValues { it.round == round }
+                .maxBy { (_, manifest) ->
+                    val led = minOf(width / manifest.size, height / manifest.rows)
+                    led * led * manifest.size * manifest.rows
+                }
+                .key
+
+        /** Reads the manifest of the export that fits the screen and decodes
+         * idle, the first face shown. */
+        fun load(assets: AssetManager, round: Boolean, width: Int, height: Int): Face {
+            val exports = EXPORTS.associateWith { dir -> assets.open("$dir/face.json").use { Manifest.parse(it.reader().readText()) } }
+            val dir = fitting(exports, round, width, height)
+            return Face(exports.getValue(dir), assets, dir).also { it.sheet(Mood.Idle) }
         }
     }
 }

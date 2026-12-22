@@ -8,9 +8,14 @@ an OLED tomorrow. A round screen, the watch's, gets the face filling it:
 top right corner, which a circle cuts off. `draw()` and `mood_frames()` take
 the size. The face was tuned on the 32×32 panel, and its pixel-art glyphs (the
 clock's digits, the Zs) sit on a 32-cell grid: crisp at multiples of 32,
-slightly soft at other sizes, and the clock needs at least 32. A screen that
-isn't square shows the face centred, as `design/build_icons.py` does for the
-robot's 320×240 screen.
+slightly soft at other sizes, and the clock needs at least 32. A screen taller
+than it is wide, a rectangular watch's, gets the glass grown to fill it:
+`draw(..., height=38)` adds plain rows across the middle of the glass, between
+its light at the top left and the bottom right, and puts the square face in the
+middle, whole cells down. 38 rows is about the 1.2 to 1 of most rectangular
+watches; the watch picks the export closest to its screen. A wider screen shows
+the face centred, as `design/build_icons.py` does for the robot's 320×240
+screen.
 
 - `tokens.py`: the palette and the shapes, in the design's 900-unit frame. No
   dependencies; `design/build_icons.py` reads it for the icons and screen art.
@@ -31,6 +36,8 @@ changed:
 uv sync
 uv run bitty-face-export ../../apps/web/static/face            # 32×32, or --size 64
 uv run bitty-face-export ../../apps/watch/app/src/main/assets/face --round   # 32×32, round
+uv run bitty-face-export ../../apps/watch/app/src/main/assets/face-square    # a square watch's
+uv run bitty-face-export ../../apps/watch/app/src/main/assets/face-tall --height 38   # a rectangular watch's
 uv run bitty-face-palette          # after changing a colour: Bitty's look (design/README.md)
 uv run pytest       # also checks that every copy is current
 ```

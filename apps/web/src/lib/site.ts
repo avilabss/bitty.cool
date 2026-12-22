@@ -20,4 +20,4 @@ export function repoFile(path: string): string {
 
 export const SITE = 'https://bitty.cool';
 export const DESCRIPTION =
-	'Bitty is an open-source assistant on your Wear OS watch, with a neon LED face. Hold the key and talk: she answers out loud, runs your commands, asks before your agents act, and keeps what she hears on your own machines.';
+	'Bitty is an open-source assistant on your watch, with a neon LED face. Hold the key and talk: she answers out loud, runs your commands, asks before your agents act, and keeps what she hears on your own machines.';

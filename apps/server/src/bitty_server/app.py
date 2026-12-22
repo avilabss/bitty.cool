@@ -48,6 +48,7 @@ from bitty_server import push as pushing
 from bitty_server import watches as watches_module
 from bitty_server import worker as working
 from bitty_server.agents import Agents, Computers
+from bitty_server.apns import Apns, ProviderKey
 from bitty_server.assistant import Assistant, Nobody, Runs
 from bitty_server.board import Board
 from bitty_server.chamber import Chamber
@@ -74,7 +75,7 @@ from bitty_server.worker import Worker
 
 log = logging.getLogger("bitty-server")
 
-VERSION = "1.0.1"
+VERSION = "1.1.0"
 # what the watch and this server say to each other: a watch app speaks one of
 # these, or asks its user to update
 PROTOCOLS = [1]
@@ -216,7 +217,8 @@ async def pair_status(request: web.Request) -> web.Response:
 async def hello(request: web.Request) -> web.Response:
     """What this Bitty is and what's connected to it, for the watch: it
     shows only what's there, and registers for pushes signed with this
-    server's key (`push.vapid`)."""
+    server's key (`push.vapid`), or for an Apple Watch, through APNs when
+    this server has an APNs key (`push.apns`)."""
     app = request.app
     return web.json_response(
         {
@@ -225,7 +227,11 @@ async def hello(request: web.Request) -> web.Response:
             "protocols": PROTOCOLS,
             "watch": request[WATCH],
             "connected": _connected(app),
-            "push": {"vapid": app[PUSH].key.public} if app[PUSH].set_up else None,
+            "push": (
+                {"vapid": app[PUSH].key.public, "apns": app[PUSH].apns is not None}
+                if app[PUSH].set_up
+                else None
+            ),
         }
     )
 
@@ -252,9 +258,26 @@ def _connected(app: web.Application) -> dict:
 async def register(request: web.Request) -> web.Response:
     """The watch gives where its push service reaches it and the keys to seal
     for it (`{"endpoint", "keys": {"p256dh", "auth"}}`), or `{"endpoint":
-    null}` to drop them."""
+    null}` to drop them; an Apple Watch, its APNs token instead (`{"apns":
+    {"token", "environment", "topic"}, "keys"}`, `{"apns": null}`)."""
     body = await _json(request)
     watches = request.app[WATCHES]
+    if "apns" in body:
+        if body["apns"] is None:
+            await asyncio.to_thread(watches.register_push, request[WATCH], None)
+            log.info("a watch dropped its registration for messages")
+            return web.json_response({"registered": False})
+        if request.app[PUSH].apns is None:
+            raise web.HTTPBadRequest(text="this server has no APNs key (BITTY_APNS_KEY_FILE)")
+        try:
+            registration = pushing.apple_subscription(
+                body, request.app[PUSH].clock(), request.app[PUSH].apns.key.topic
+            )
+        except pushing.Refused as e:
+            raise web.HTTPBadRequest(text=str(e)) from None
+        await asyncio.to_thread(watches.register_push, request[WATCH], registration)
+        log.info("an Apple Watch registered for messages")
+        return web.json_response({"registered": True})
     if "token" in body and "endpoint" not in body:
         # an app older than Web Push, with its Firebase token: never kept
         await asyncio.to_thread(watches.register_push, request[WATCH], watches_module.OUTDATED)
@@ -270,6 +293,14 @@ async def register(request: web.Request) -> web.Response:
     await asyncio.to_thread(watches.register_push, request[WATCH], registration)
     log.info("a watch registered for messages")
     return web.json_response({"registered": True})
+
+
+async def messages(request: web.Request) -> web.Response:
+    """An Apple Watch's messages that haven't expired, as their pushes said
+    them (`{"messages": [{"msg", "exp", "kind", "title", "text"}]}`): APNs
+    keeps only the newest push while a watch is away, so the watch asks for
+    them when Bitty opens. Kept in memory only."""
+    return web.json_response({"messages": request.app[PUSH].kept(request[WATCH])})
 
 
 async def command_list(request: web.Request) -> web.Response:
@@ -1397,6 +1428,11 @@ def make_app(
         async def told(item: dict | None) -> None:
             # in the background: OpenChamber's poll holds its lock meanwhile
             data = _chamber_data(item)
+            # with the Agents page off, none of its items reach the wrist: an
+            # Apple Watch can't hold back an alert once sent, so a new item is
+            # told as the list changing, which no watch shows
+            if data is not None and "agents" not in app[SETTINGS].read()["watch"]["pages"]:
+                data = None
             _tell_later(app, "about what waits", app[PUSH].send_chamber(app[SESSION], data))
 
         board.on_change = told
@@ -1420,6 +1456,7 @@ def make_app(
         if CHAMBER in app:
             background.append(asyncio.create_task(app[CHAMBER].run(app[SESSION])))
         background.append(asyncio.create_task(app[AGENTS].run()))
+        background.append(asyncio.create_task(_purging(app[PUSH])))
         if nightly:
             background.append(asyncio.create_task(app[NIGHT].every_night()))
         yield
@@ -1428,6 +1465,8 @@ def make_app(
         await asyncio.gather(*background, *app[TELLING], return_exceptions=True)
         await app[WORKER].stop()
         await app[RUNS].assistant.stop()
+        if app[PUSH].apns is not None:
+            await app[PUSH].apns.close()
         await app[SESSION].close()
 
     app.cleanup_ctx.append(running)
@@ -1439,6 +1478,7 @@ def make_app(
     add.add_get("/v1/hello", hello)
     # the watch's
     add.add_post("/v1/push/register", register)
+    add.add_get("/v1/messages", messages)
     add.add_get("/v1/commands", command_list)
     add.add_post("/v1/commands/run", run_command)
     add.add_post("/v1/commands/approve", approve_command)
@@ -1605,9 +1645,40 @@ def assistant_of(config: Config) -> Assistant:
     return Nobody()
 
 
+async def _purging(push: Push) -> None:
+    """An Apple Watch's kept messages go within a minute of expiring, or of
+    the watch being unpaired: nothing said stays in memory past its time."""
+    while True:
+        await asyncio.sleep(60)
+        try:
+            await push.purge()
+        except (OSError, ValueError) as e:
+            log.warning("couldn't purge the kept messages: %s", e)
+
+
+def apns_of(config: Config) -> Apns | None:
+    """Apple's push service, when its key is configured: all four of
+    BITTY_APNS_KEY_FILE, _KEY_ID, _TEAM_ID and _TOPIC, or none."""
+    given = [config.apns_key_file, config.apns_key_id, config.apns_team_id, config.apns_topic]
+    if not any(given):
+        return None
+    if not all(given):
+        sys.exit(
+            "APNs needs BITTY_APNS_KEY_FILE, BITTY_APNS_KEY_ID, BITTY_APNS_TEAM_ID "
+            "and BITTY_APNS_TOPIC together"
+        )
+    try:
+        key = ProviderKey(
+            config.apns_key_file, config.apns_key_id, config.apns_team_id, config.apns_topic
+        )
+    except (OSError, ValueError) as e:
+        sys.exit(f"the APNs key can't be used: {e}")
+    return Apns(key)
+
+
 def serve(config: Config) -> None:
     watches = Watches(config.state_dir / "watches.json")
-    push = Push(Key(config.state_dir / "push_key.pem"), watches, config.push_hosts)
+    push = Push(Key(config.state_dir / "push_key.pem"), watches, config.push_hosts, apns_of(config))
     settings = Settings(config.state_dir / "settings.json")
     database = _database_pool(config)
     app = make_app(

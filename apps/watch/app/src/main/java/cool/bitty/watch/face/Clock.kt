@@ -7,7 +7,8 @@ import java.time.LocalTime
  * up from the exported parts as the site's player does
  * (packages/face/player/player.ts, mirroring packages/face's clock.py): the
  * face for the hour, plus the light of each digit in its place and of the
- * colon, times the night's brightness. Pixels are ARGB, `size` × `size`.
+ * colon, times the night's brightness. Pixels are ARGB, a tile's `size` ×
+ * `rows`.
  */
 object Clock {
     private const val SLOTS = 4
@@ -17,7 +18,7 @@ object Clock {
         val night = time.hour >= clock.night.from || time.hour < clock.night.until
         val face = clock.faces.getValue(if (night) "sleepy" else if (time.minute == 0) "surprised" else "idle")
         val brightness = if (night) clock.night.brightness else 1.0
-        val out = IntArray(manifest.size * manifest.size)
+        val out = IntArray(manifest.size * manifest.rows)
         add(out, manifest, sheet, sheetWidth, face.start + clock.digitsOpen, 1.0)
         val step = clock.digitsOpen - clock.eyesShut
         digits(time).forEachIndexed { slot, digit ->
@@ -37,8 +38,8 @@ object Clock {
     private fun add(out: IntArray, manifest: Manifest, sheet: IntArray, sheetWidth: Int, tile: Int, brightness: Double) {
         val size = manifest.size
         val left = (tile % manifest.columns) * size
-        val top = (tile / manifest.columns) * size
-        for (y in 0 until size) {
+        val top = (tile / manifest.columns) * manifest.rows
+        for (y in 0 until manifest.rows) {
             for (x in 0 until size) {
                 val from = sheet[(top + y) * sheetWidth + left + x]
                 val to = out[y * size + x]
@@ -52,9 +53,10 @@ object Clock {
     /**
      * The clock for a screen in ambient mode, which should be mostly off: only
      * its pale, bright pixels (eyes, digits, brows), dimmed; not the glass's
-     * saturated violet, nor anything outside the round screen.
+     * saturated violet, nor anything outside a `round` screen. `size` is
+     * the pixels across.
      */
-    fun ambient(pixels: IntArray, size: Int): IntArray {
+    fun ambient(pixels: IntArray, size: Int, round: Boolean): IntArray {
         val middle = (size - 1) / 2.0
         val inside = size / 2.0
         return IntArray(pixels.size) { i ->
@@ -64,7 +66,7 @@ object Clock {
             val b = p and 0xFF
             val dx = i % size - middle
             val dy = i / size - middle
-            if (minOf(r, g, b) < PALE || dx * dx + dy * dy > inside * inside) {
+            if (minOf(r, g, b) < PALE || round && dx * dx + dy * dy > inside * inside) {
                 0xFF000000.toInt()
             } else {
                 (0xFF shl 24) or (r * DIM / 100 shl 16) or (g * DIM / 100 shl 8) or (b * DIM / 100)
@@ -72,6 +74,7 @@ object Clock {
         }
     }
 
-    private const val PALE = 90 // the brows' least channel is 173; the glass's sweep, 58
+    // over the glass's brightest corner (109), under nearly all of the brows' softest pixels (112)
+    private const val PALE = 110
     private const val DIM = 70 // percent
 }

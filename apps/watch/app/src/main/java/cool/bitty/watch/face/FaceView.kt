@@ -47,6 +47,7 @@ fun FaceView(face: Face, mood: Mood, modifier: Modifier = Modifier, then: Mood? 
         image = { face.sheet(shown) },
         cells = face.manifest.size,
         modifier = modifier,
+        rows = face.manifest.rows,
         from = { face.manifest.tile(frame) },
         round = face.manifest.round,
     )

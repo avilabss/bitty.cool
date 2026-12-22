@@ -21,6 +21,7 @@ offered. `bitty-server doctor` checks what's set.
 | `BITTY_CONSOLE_PASSWORD_FILE` | none | The console's password, as a hash; `bitty-server password` sets it. Without it, no one can log in. |
 | `BITTY_TRUSTED_PROXIES` | none | The reverse proxies in front of the server, as CIDRs. Only they may say who's behind them, for the login limits and pairing. |
 | `BITTY_CLIENT_ADDRESS_HEADER` | `X-Forwarded-For` | The header they say it in; `CF-Connecting-IP` behind Cloudflare. |
+| `BITTY_APNS_KEY_FILE`, `BITTY_APNS_KEY_ID`, `BITTY_APNS_TEAM_ID`, `BITTY_APNS_TOPIC` | none | For an Apple Watch: the APNs auth key (a `.p8` file) of the Apple Developer team you build the watch app with, its 10-character key id, the team's 10-character id, and the watch app's bundle id, the only app pushed to; all four or none ([apple-watch.md](apple-watch.md)). Messages go through Apple's push service sealed as Web Push seals them, so Apple sees when and how big, never what's said; the server keeps an Apple Watch's messages APNs took (its newest 20) in memory until they expire, a day, for it to fetch when Bitty opens (APNs keeps only the newest push while a watch is away). |
 | `BITTY_PUSH_HOSTS` | `fcm.googleapis.com` | The push services a watch may register its Web Push endpoint at, comma-separated hosts (`host:port` for a port other than 443). Google's, through Play services on the watch, is the default; add a UnifiedPush distributor's server, such as a self-hosted ntfy, for a watch without Play services. The server posts only to these, over HTTPS, and never follows a redirect, so a watch can't make it post into your network. |
 
 ## Docker Compose
@@ -31,7 +32,7 @@ Read by `docker compose` from `deploy/.env`, not by the server:
 |---|---|---|
 | `COMPOSE_PROFILES` | none | What runs besides the server and its database, comma-separated: `worker` (the worker on this machine's NVIDIA GPU), `caddy` (HTTPS on your own domain) or `tunnel` (a Cloudflare Tunnel, no ports opened). |
 | `BITTY_DOMAIN` | none | For `caddy`: the domain in `BITTY_PUBLIC_URL`, which Caddy gets a certificate for. |
-| `BITTY_VERSION` | the checkout's release | Another release's images, such as `1.0.1`. Updating is checking out its tag and running `./install.sh`, which needs nothing here. |
+| `BITTY_VERSION` | the checkout's release | Another release's images, such as `1.1.0`. Updating is checking out its tag and running `./install.sh`, which needs nothing here. |
 | `COMPOSE_FILE` | `compose.yml` | `compose.yml:compose.build.yml` builds the server and the worker from the checkout instead of pulling the released images, for working on them. |
 | `BITTY_DATABASE_PORT` | `5433` | The host's port for the database, on `127.0.0.1` only: the server reaches it there, as it runs on the host's network. |
 | `BITTY_WORKER_PORT` | `8660` | The host's port for the `worker` profile's worker, on `127.0.0.1` only (what travels there is speech): `BITTY_WORKER_URL`'s port. A worker on another machine runs from its own folder ([worker.md](worker.md#running-it)). |

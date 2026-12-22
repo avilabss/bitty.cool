@@ -9,7 +9,7 @@ export function GET() {
 		name: 'bitty.cool',
 		short_name: 'Bitty',
 		description:
-			'Bitty, an open-source, self-hosted assistant on your Wear OS watch, with a neon LED face.',
+			'Bitty, an open-source, self-hosted assistant on your watch, with a neon LED face.',
 		start_url: '/',
 		display: 'standalone',
 		background_color: brand.colours.ink,

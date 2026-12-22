@@ -1,6 +1,7 @@
 """Web Push: the seal (pinned to RFC 8291's example), the key, what a watch
 may register, and how each answer of the push service is taken."""
 
+import asyncio
 import json
 import stat
 
@@ -221,6 +222,18 @@ async def test_settings_and_cleared_items_are_nudges_not_alarms(make, service, s
     assert json.loads(opened(item["body"], ua, unb64url(AUTH_SECRET)))["id"] == 3
 
 
+async def test_with_the_agents_page_off_a_new_item_is_only_a_nudge(make, service, state, watches):
+    client, sent, _, ua = await with_watches(make, service, state, watches)
+    app = client.server.app
+    app[server.SETTINGS].change_watch({"pages": ["chat"]})
+    item = {"id": 3, "ref": "r", "title": "Deploy", "text": "ok?", "fields": [], "session": None}
+    await app[server.BOARD].on_change(item)
+    await asyncio.gather(*app[server.TELLING])
+    [nudge] = sent
+    assert nudge["headers"]["Urgency"] == "normal"
+    assert b"Deploy" not in opened(nudge["body"], ua, unb64url(AUTH_SECRET))
+
+
 async def test_each_answer_of_the_push_service(make, service, state, watches):
     client, sent, answers, _ = await with_watches(make, service, state, watches)
     pusher = client.server.app[server.PUSH]
@@ -291,7 +304,14 @@ async def test_a_registration_on_a_host_no_longer_allowed_is_shown_as_blocked(
     assert [w["push"] for w in listed["watches"]] == ["blocked"]
 
     said = []
-    config = SimpleNamespace(state_dir=state, push_hosts=["push.example.org"])
+    config = SimpleNamespace(
+        state_dir=state,
+        push_hosts=["push.example.org"],
+        apns_key_file=None,
+        apns_key_id=None,
+        apns_team_id=None,
+        apns_topic=None,
+    )
     doctor._registrations(lambda mark, what, detail="": said.append((mark, detail)), config)
     assert [mark for mark, _ in said] == [doctor.BAD]
     assert "BITTY_PUSH_HOSTS" in said[0][1]
@@ -335,7 +355,7 @@ async def test_an_old_push_s_answer_leaves_a_new_registration_be(make, service, 
 async def test_a_watch_registers_its_endpoint_and_the_key_is_in_hello(make, state, watches):
     client = await make(push=Push(Key(state / "push_key.pem"), watches))
     told = await (await client.get("/v1/hello", headers=AUTH)).json()
-    assert told["push"] == {"vapid": Key(state / "push_key.pem").public}
+    assert told["push"] == {"vapid": Key(state / "push_key.pem").public, "apns": False}
     route = "/v1/push/register"
     assert (await client.post(route, json=registration())).status == 401
     bad = registration("https://192.0.2.1/x")

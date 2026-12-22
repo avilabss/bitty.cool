@@ -1,0 +1,120 @@
+import BittyKit
+import Foundation
+import Security
+
+/// What the app and its notification extension share, named in each
+/// target's Info.plist from the build settings (Config/Bitty.xcconfig): the
+/// keychain access group the server's key and the push keys are kept in, and
+/// the App Group whose container holds the chat.
+enum Shared {
+    static var keychainGroup: String { Bundle.main.object(forInfoDictionaryKey: "BittyKeychainGroup") as? String ?? "" }
+    static var appGroup: String { Bundle.main.object(forInfoDictionaryKey: "BittyAppGroup") as? String ?? "" }
+}
+
+/// The keychain, this device only: never synced to another device or kept in
+/// a backup, readable after the watch's first unlock (the extension opens
+/// pushes while it's on a wrist, locked or not).
+enum Keychain {
+    static let service = "cool.bitty"
+
+    static func read(_ account: String) -> Data? {
+        var query = base(account)
+        query[kSecReturnData as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        var found: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &found) == errSecSuccess else { return nil }
+        return found as? Data
+    }
+
+    static func write(_ account: String, _ data: Data) -> Bool {
+        let query = base(account)
+        let attributes: [String: Any] = [
+            kSecValueData as String: data,
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+        ]
+        if SecItemUpdate(query as CFDictionary, attributes as CFDictionary) == errSecSuccess { return true }
+        return SecItemAdd(query.merging(attributes) { $1 } as CFDictionary, nil) == errSecSuccess
+    }
+
+    static func delete(_ account: String) {
+        SecItemDelete(base(account) as CFDictionary)
+    }
+
+    /// The group is given in every query: the app and its extension find
+    /// the same items only through it.
+    private static func base(_ account: String) -> [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecAttrAccessGroup as String: Shared.keychainGroup,
+            kSecAttrSynchronizable as String: false,
+        ]
+    }
+}
+
+/// The Bitty server this watch is paired with and its key; the key never
+/// leaves the keychain but for that server.
+enum Credentials {
+    private static let account = "home"
+
+    static func load() -> Home? {
+        guard let data = Keychain.read(account),
+              let kept = try? JSONSerialization.jsonObject(with: data) as? [String: String],
+              let url = kept["url"].flatMap(URL.init(string:)), let key = kept["key"]
+        else { return nil }
+        return Home(url: url, key: key)
+    }
+
+    /// False when the keychain didn't take it: then she isn't paired.
+    static func save(_ home: Home) -> Bool {
+        guard let data = try? JSONSerialization.data(withJSONObject: ["url": home.url.absoluteString, "key": home.key]) else {
+            return false
+        }
+        return Keychain.write(account, data)
+    }
+
+    static func clear() {
+        Keychain.delete(account)
+    }
+}
+
+/// The watch's push keys, made once and kept until the server is forgotten.
+enum PushKeyStore {
+    private static let account = "push"
+
+    static func load() -> PushKeys? { Keychain.read(account).flatMap(PushKeys.init(kept:)) }
+
+    /// Nil when new keys couldn't be kept: the extension, which reads them
+    /// from the keychain, couldn't open what's sealed for them.
+    static func loadOrMake() -> PushKeys? {
+        if let kept = load() { return kept }
+        let made = PushKeys()
+        return Keychain.write(account, made.kept) ? made : nil
+    }
+
+    static func clear() {
+        Keychain.delete(account)
+    }
+}
+
+/// The chat, in the App Group's container: the notification extension adds
+/// a message it opened, so it's in the chat whether or not Bitty was open.
+enum Inbox {
+    static let file = ChatFile(url: container.appendingPathComponent("chat.json"))
+
+    /// The App Group's container; a build without one (unsigned, for the
+    /// simulator) keeps the app's own, which the extension can't share.
+    private static var container: URL {
+        if let shared = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: Shared.appGroup) { return shared }
+        try? FileManager.default.createDirectory(at: .applicationSupportDirectory, withIntermediateDirectories: true)
+        return .applicationSupportDirectory
+    }
+
+    static func lines() throws -> [Line] { try file.lines() }
+    static func append(_ line: Line) throws -> [Line] { try file.append(line) }
+    static func add(message id: String, title: String, text: String) throws -> Bool {
+        try file.add(message: id, title: title, text: text)
+    }
+    static func clear() throws { try file.clear() }
+}

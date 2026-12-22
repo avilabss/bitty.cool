@@ -6,9 +6,13 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Point
+import android.hardware.display.DisplayManager
+import android.os.Build
 import android.os.SystemClock
 import android.speech.SpeechRecognizer
 import android.util.Log
+import android.view.Display
 import android.view.textclassifier.TextClassificationManager
 import android.view.textclassifier.TextLanguage
 import androidx.compose.runtime.mutableStateMapOf
@@ -306,7 +310,14 @@ class Bitty(private val app: Application) {
             }
         }
         scope.launch {
-            loadedFace.value = withContext(Dispatchers.IO) { Face.load(app.assets) }
+            loadedFace.value = withContext(Dispatchers.IO) {
+                // the whole screen: her face fills it, the system bars hidden (BittyActivity)
+                val screen = Point().also {
+                    @Suppress("DEPRECATION") // still the display's size on every version
+                    app.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).getRealSize(it)
+                }
+                Face.load(app.assets, app.resources.configuration.isScreenRound, screen.x, screen.y)
+            }
         }
         scope.launch {
             val home = withContext(Dispatchers.IO) { credentials.load() }
@@ -851,7 +862,8 @@ class Bitty(private val app: Application) {
         if (theirs.paused != before.paused) return pausedChanged(theirs.paused, onScreen = shown)
         when {
             theirs.paused -> {}
-            theirs.ambient && !before.ambient ->
+            // through the gate: a watch that can't keep what it hears stays as it is
+            !before.ambient && MicGate.background(state.value).allDay ->
                 if (shown) BittyService.listen(app) else Alerts.message(app, "Bitty", "Open me to start listening all day.")
             !theirs.ambient && before.ambient -> BittyService.stopListening()
         }
@@ -1431,8 +1443,10 @@ class Bitty(private val app: Application) {
     }
 
     /** The language Android's own classifier finds in `text`, when it's sure
-     * enough (a watch without one: none). It reads a model: never on the main thread. */
+     * enough (a watch without one, or older than Android 10: none). It reads a
+     * model: never on the main thread. */
     private suspend fun detectedLanguage(text: String): String? = withContext(Dispatchers.Default) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@withContext null
         try {
             val classifier = app.getSystemService(TextClassificationManager::class.java)?.textClassifier ?: return@withContext null
             val found = classifier.detectLanguage(TextLanguage.Request.Builder(text).build())
@@ -1869,7 +1883,7 @@ class Bitty(private val app: Application) {
         /** Whether she listens in the background, all day or for her name. */
         fun listensInBackground(context: Context): Boolean =
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).let {
-                !it.getBoolean(PAUSED, false) && (it.getBoolean(AMBIENT, false) || it.getBoolean(WAKE, false))
+                !it.getBoolean(PAUSED, false) && (it.getBoolean(AMBIENT, false) && MicGate.keepsAudio || it.getBoolean(WAKE, false))
             }
 
         /** Whether she's paused for privacy. */

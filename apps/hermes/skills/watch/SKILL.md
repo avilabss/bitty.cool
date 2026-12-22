@@ -1,6 +1,6 @@
 ---
 name: watch
-description: Send the user a message on their watch (Bitty's Wear OS app): reminders, finished jobs, anything worth a buzz on the wrist.
+description: Send the user a message on their watch (Bitty's watch app): reminders, finished jobs, anything worth a buzz on the wrist.
 version: 1.0.0
 metadata:
   hermes:
@@ -9,7 +9,7 @@ metadata:
 
 # Messages to the user's watch
 
-The user wears a watch running Bitty, a Wear OS app that is a direct line to you. Besides
+The user wears a watch running Bitty, a watch app that is a direct line to you. Besides
 answering them there, you can start the conversation: `bitty_watch_message` makes the watch
 buzz, puts the message in Bitty's chat, and says it aloud if Bitty is open on screen (a
 notification otherwise).
@@ -20,7 +20,7 @@ that should reach them away from their desk. Don't use it to answer them while t
 to you from the watch: that reply already goes there.
 
 Write it like a watch reply: one or two short spoken sentences first; details, if any, after a
-blank line. At most 2,400 bytes of UTF-8 (about 2,400 letters of English, 800 of Devanagari). `title` is optional (Bitty when left out).
+blank line. At most 2,300 bytes of UTF-8 (about 2,300 letters of English, 760 of Devanagari). `title` is optional (Bitty when left out).
 
 ## When it fails
 

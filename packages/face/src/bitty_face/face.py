@@ -1,7 +1,7 @@
 """Bitty's face, her neon eyes and brows on violet glass, in one of its moods: idle,
 happy, sleepy, surprised or in love, or at work as an assistant: listening,
 thinking, speaking, asking for approval or out of reach of home. Drawn for a
-square screen of any size."""
+square screen of any size, a round one, or one taller than it is wide."""
 
 import math
 from collections.abc import Callable
@@ -188,15 +188,17 @@ class Pose:
     question: float = 0  # 0 to 1, how much the question mark shows
 
 
-def mood_frames(size: int, mood: Mood, round_screen: bool = False) -> list[Image.Image]:
-    """A loop of FRAMES frames of FRAME_MS each, for a square screen or a
-    round one (see `draw`)."""
+def mood_frames(
+    size: int, mood: Mood, round_screen: bool = False, height: int | None = None
+) -> list[Image.Image]:
+    """A loop of FRAMES frames of FRAME_MS each, for a square screen, a round
+    one or a tall one (see `draw`)."""
     pose = MOODS[mood]
     frames = []
     for index in range(FRAMES):
         phase = index / FRAMES
         glow = (1 + math.cos(2 * math.pi * GLOWS * phase)) / 2
-        frames.append(draw(size, pose(index), glow, round_screen))
+        frames.append(draw(size, pose(index), glow, round_screen, height))
     return frames
 
 
@@ -447,11 +449,11 @@ MOODS: dict[str, Callable[[int], Pose]] = {
 }
 
 
-def glass(size: int) -> Image.Image:
+def glass(size: int, height: int | None = None) -> Image.Image:
     """The glass alone, as `draw` puts the face on it: what a frame is where
     nothing is drawn. The site moves what's drawn over it to look at the
     pointer."""
-    return _glass(size).reduce(SUPERSAMPLE)
+    return _glass(size, height).reduce(SUPERSAMPLE)
 
 
 # Where the brows end and the eyes begin, in units down the face: the site
@@ -460,12 +462,32 @@ BROWS_END = max(y for line in (LEFT_BROW, RIGHT_BROW) for _, y in line) + BROW_W
 EYES_START = tokens.EYE_TOP
 
 
-def draw(size: int, pose: Pose, glow: float, round_screen: bool = False) -> Image.Image:
+def draw(
+    size: int,
+    pose: Pose,
+    glow: float,
+    round_screen: bool = False,
+    height: int | None = None,
+) -> Image.Image:
     """The face on its glass, filling a square screen of `size` pixels a side,
     or a round screen of that diameter, with its extras further in (ROUND),
-    clear of the round edge."""
-    canvas = _glass(size).copy()
-    _features(canvas, size, pose, glow, ROUND if round_screen else SQUARE)
+    clear of the round edge; or, `height` pixels tall, a screen taller than it
+    is wide: the square face in the middle of a glass grown to fill it."""
+    if round_screen and height is not None:
+        raise ValueError("a round screen is as tall as it is wide")
+    if height is None or height == size:
+        canvas = _glass(size).copy()
+        _features(canvas, size, pose, glow, ROUND if round_screen else SQUARE)
+        return canvas.reduce(SUPERSAMPLE)
+    if height < size:
+        raise ValueError("only taller screens: a wide one would crop the face")
+    canvas = _glass(size, height).copy()
+    # whole pixels down, so the glyphs stay on the grid of the panel's cells
+    top = (height - size) // 2 * SUPERSAMPLE
+    side = size * SUPERSAMPLE
+    face = canvas.crop((0, top, side, top + side))
+    _features(face, size, pose, glow, SQUARE)
+    canvas.paste(face, (0, top))
     return canvas.reduce(SUPERSAMPLE)
 
 
@@ -632,15 +654,36 @@ def _glyph(
 
 
 @cache
-def _glass(size: int) -> Image.Image:
-    """The violet glass behind the face, its gloss and sweep, which do not move."""
+def _glass(size: int, height: int | None = None) -> Image.Image:
+    """The violet glass behind the face, its gloss and sweep, which do not
+    move; `height` pixels tall, with plain rows added across its middle."""
+    gloss_outline = [(0, 0), tokens.GLOSS_START] + _curve_points(
+        tokens.GLOSS_START, [tokens.GLOSS_CURVE]
+    )
+    sweep_outline = (
+        [tokens.SWEEP_START]
+        + _curve_points(tokens.SWEEP_START, [tokens.SWEEP_CURVE])
+        + [(UNITS, UNITS)]
+    )
+
+    if height is not None and height != size:
+        # Between the gloss, falling to its lowest down the left edge, and the
+        # sweep, rising to its highest up the right, the glass is its fill
+        # alone all the way across: the rows added go there, so its light
+        # stays in its corners.
+        plain = (_box(gloss_outline)[3] + _box(sweep_outline)[1]) / 2
+        square = _glass(size)
+        side, extra = size * SUPERSAMPLE, (height - size) * SUPERSAMPLE
+        cut = round(plain * side / UNITS)
+        tall = Image.new("RGB", (side, side + extra), GLASS_FILL)
+        tall.paste(square.crop((0, 0, side, cut)), (0, 0))
+        tall.paste(square.crop((0, cut, side, side)), (0, cut + extra))
+        return tall
+
     scale = size * SUPERSAMPLE / UNITS
     canvas = Image.new("RGB", (size * SUPERSAMPLE,) * 2, GLASS_FILL)
 
     gloss = _mask(size)
-    gloss_outline = [(0, 0), tokens.GLOSS_START] + _curve_points(
-        tokens.GLOSS_START, [tokens.GLOSS_CURVE]
-    )
     ImageDraw.Draw(gloss).polygon(
         [(x * scale, y * scale) for x, y in gloss_outline], 255
     )
@@ -649,11 +692,6 @@ def _glass(size: int) -> Image.Image:
     _blend(canvas, paint, gloss)
 
     sweep = _mask(size)
-    sweep_outline = (
-        [tokens.SWEEP_START]
-        + _curve_points(tokens.SWEEP_START, [tokens.SWEEP_CURVE])
-        + [(900, 900)]
-    )
     ImageDraw.Draw(sweep).polygon(
         [(x * scale, y * scale) for x, y in sweep_outline], 255
     )

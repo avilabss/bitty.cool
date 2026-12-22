@@ -5,7 +5,7 @@ wears it without Python, so none of it is defined anywhere else:
   palette, her type, the light on her glass behind a page, shadcn's colours as
   her console maps them), with a version, for repositories that keep a copy;
 - design/brand/brand.json: her palette as values, for what can't read CSS;
-- the watch's palette (Kotlin);
+- the watches' palettes (Kotlin for Wear OS and Android, Swift for Apple Watch);
 - Hermes's dashboard theme, which the bitty plugin ships.
 
 Who uses what is in design/README.md.
@@ -22,6 +22,7 @@ from bitty_face import tokens
 # where each lands, from the repository's root
 BRAND_CSS = Path("design/brand/brand.css")
 WATCH_PALETTE = Path("apps/watch/app/src/main/java/cool/bitty/watch/Palette.kt")
+APPLE_WATCH_PALETTE = Path("apps/apple-watch/Bitty/Palette.swift")
 HERMES_THEME = Path("apps/hermes/dashboard/bitty-theme.yaml")
 BRAND_JSON = Path("design/brand/brand.json")
 
@@ -200,6 +201,30 @@ object Palette {{
 """
 
 
+def _swift_name(name: str) -> str:
+    first, *rest = name.split("-")
+    return first + "".join(part.capitalize() for part in rest)
+
+
+def swift() -> str:
+    def component(colour: str, at: int) -> str:
+        return f"{int(colour[at : at + 2], 16) / 255:.4f}"
+
+    lines = "\n".join(
+        f"    static let {_swift_name(name)} = Color(red: {component(colour, 1)}, "
+        f"green: {component(colour, 3)}, blue: {component(colour, 5)})"
+        for name, colour in COLOURS.items()
+    )
+    return f"""// Bitty's palette, written by bitty-face-palette from packages/face
+// (tokens.py): change it there and run that again, never here.
+import SwiftUI
+
+enum Palette {{
+{lines}
+}}
+"""
+
+
 def _rgba(colour: str, alpha: float) -> str:
     r, g, b = (int(colour[i : i + 2], 16) for i in (1, 3, 5))
     return f"rgba({r}, {g}, {b}, {alpha})"
@@ -265,6 +290,7 @@ OUTPUTS = {
     BRAND_CSS: css,
     BRAND_JSON: json_palette,
     WATCH_PALETTE: kotlin,
+    APPLE_WATCH_PALETTE: swift,
     HERMES_THEME: hermes_theme,
 }
 

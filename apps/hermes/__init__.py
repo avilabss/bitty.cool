@@ -202,7 +202,7 @@ TOOLS = [
             {
                 "text": {
                     "type": "string",
-                    "description": "At most 2,400 bytes of UTF-8: about 2,400 letters of English, 800 of Devanagari.",
+                    "description": "At most 2,300 bytes of UTF-8: about 2,300 letters of English, 760 of Devanagari.",
                 },
                 "title": {"type": "string", "description": "A notification title; Bitty when left out."},
             },

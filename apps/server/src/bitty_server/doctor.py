@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import aiohttp
 import psycopg
 
-from bitty_server import db, openclaw, push
+from bitty_server import apns, db, openclaw, push
 from bitty_server.config import Config
 from bitty_server.watches import Watches
 
@@ -68,6 +68,7 @@ async def _check(config: Config) -> int:
             say(OK, "push key", str(key_file))
         except (OSError, ValueError) as e:
             say(BAD, "push key", str(e))
+    say(*_apns(config))
     _registrations(say, config)
 
     # the connections
@@ -107,12 +108,39 @@ async def _check(config: Config) -> int:
     return 1 if failed else 0
 
 
+def _apns(config: Config) -> tuple[str, str, str]:
+    """Whether Apple Watches can be sent to: the APNs key, its id, the
+    team's and the app's bundle id, all four or none, and a provider token
+    signed with them."""
+    given = [config.apns_key_file, config.apns_key_id, config.apns_team_id, config.apns_topic]
+    if not any(given):
+        return OFF, "APNs", "not set up (only for Apple Watches)"
+    if not all(given):
+        return BAD, "APNs", "needs BITTY_APNS_KEY_FILE, _KEY_ID, _TEAM_ID and _TOPIC together"
+    try:
+        apns.ProviderKey(
+            config.apns_key_file, config.apns_key_id, config.apns_team_id, config.apns_topic
+        ).token()
+    except (OSError, ValueError) as e:
+        return BAD, "APNs", str(e)
+    return (
+        OK,
+        "APNs",
+        f"key {config.apns_key_id} of team {config.apns_team_id}, for {config.apns_topic}",
+    )
+
+
 def _registrations(say, config: Config) -> None:
     """Which watches are registered for pushes, and what stops the others."""
     allowed = push.allowed_hosts(config.push_hosts)
+    apple = all([config.apns_key_file, config.apns_key_id, config.apns_team_id])
     try:
         found = Watches(config.state_dir / "watches.json").push_summary(
-            lambda sub: push.on_allowed_host(sub, allowed)
+            lambda sub: (
+                apple and sub.get("topic") == config.apns_topic
+                if "apns" in sub
+                else push.on_allowed_host(sub, allowed)
+            )
         )
     except (OSError, ValueError) as e:
         say(BAD, "pushes", f"can't read the paired watches ({e})")
@@ -132,7 +160,8 @@ def _registrations(say, config: Config) -> None:
             BAD,
             "pushes",
             f"{found['blocked']} watch(es) registered on a push service not in "
-            "BITTY_PUSH_HOSTS: add its host there, or they get no messages",
+            "BITTY_PUSH_HOSTS, or through APNs without its key (BITTY_APNS_*): "
+            "they get no messages",
         )
     if found["update"] or found["refused"] or found["blocked"]:
         return

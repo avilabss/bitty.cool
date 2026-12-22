@@ -1,0 +1,11 @@
+// What every build of Bitty's Apple Watch app shares. Your own Apple
+// Developer team and bundle id go in Local.xcconfig (copy
+// Local.xcconfig.example): each user builds and signs the app themselves, and
+// the server pushes to it with that team's APNs key.
+BITTY_BUNDLE_ID = com.example.bitty
+DEVELOPMENT_TEAM =
+#include? "Local.xcconfig"
+
+// the Android app's versionName and versionCode, kept equal to them
+MARKETING_VERSION = 1.1.0
+CURRENT_PROJECT_VERSION = 110

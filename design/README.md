@@ -61,7 +61,8 @@ It writes:
 - `design/brand/brand.json`, her palette as values with the same version, for
   what can't read CSS variables (the site's `theme-color`, a build script).
 - `apps/watch/…/Palette.kt`, her palette for the watch (`Colours.kt` there
-  names what the watch uses, and its own surfaces).
+  names what the watch uses, and its own surfaces), and
+  `apps/apple-watch/Bitty/Palette.swift` for the Apple Watch (`Colours.swift`).
 - `apps/hermes/dashboard/bitty-theme.yaml`, a theme for Hermes's dashboard
   (see `apps/hermes/README.md`).
 

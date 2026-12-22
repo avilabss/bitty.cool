@@ -1,0 +1,4 @@
+#include "Bitty.xcconfig"
+
+// a build run from Xcode is signed for development: its push token is APNs's sandbox's
+BITTY_APNS_ENVIRONMENT = sandbox

@@ -27,10 +27,17 @@ class MicGateTest {
 
     @Test
     fun `brought back unpaused, it listens all day and for her names as before`() {
-        val restored = MicGate.background(everythingOn)
+        val restored = MicGate.background(everythingOn, keeps = true)
         assertTrue(restored.allDay)
         assertEquals(listOf("Bitty", "Biddy"), restored.names)
-        assertEquals(MicGate.Background(allDay = false, names = null), MicGate.background(Talk()))
+        assertEquals(MicGate.Background(allDay = false, names = null), MicGate.background(Talk(), keeps = true))
+    }
+
+    @Test
+    fun `a watch that can't keep what it hears never listens all day, but still for her names`() {
+        val older = MicGate.background(everythingOn, keeps = false)
+        assertFalse(older.allDay)
+        assertEquals(listOf("Bitty", "Biddy"), older.names)
     }
 
     @Test
@@ -40,7 +47,7 @@ class MicGateTest {
         // a server that said it has no worker
         assertNull(MicGate.background(everythingOn.copy(connected = Connected(known = true))).names)
         // all day still listens without them
-        assertTrue(MicGate.background(everythingOn.copy(hearOn = WATCH)).allDay)
+        assertTrue(MicGate.background(everythingOn.copy(hearOn = WATCH), keeps = true).allDay)
     }
 
     @Test

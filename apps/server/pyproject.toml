@@ -1,6 +1,6 @@
 [project]
 name = "bitty-server"
-version = "1.0.1"
+version = "1.1.0"
 description = "Bitty's server: the hub her watches and console talk to, and what's connected to her"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -11,6 +11,7 @@ dependencies = [
     "psycopg[binary]>=3.2",
     "psycopg-pool>=3.2",
     "numpy>=2.2",
+    "httpx[http2]>=0.28",
 ]
 
 [project.scripts]

@@ -23,8 +23,16 @@ It takes about half an hour, most of it on the watch.
   - a reverse proxy you run already.
 
   The watch talks only HTTPS, so a plain `http://` address won't pair.
-- **A Wear OS watch** on Wear OS 5 or newer (Android 14, API 34), and a
-  computer with `adb` ([Android SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools))
+- **A watch**: one on Wear OS 5 or newer (Android 14, API 34), or a
+  standalone Android watch, one running Android 8.1 or newer itself instead
+  of Wear OS (new, and so far run only on emulators; listening all day needs Android 10 there; the tile and
+  complication are Wear OS's; messages from Bitty need Google Play services
+  on it, or a UnifiedPush distributor, see `BITTY_PUSH_HOSTS` in
+  [configuration.md](configuration.md)). Or an **Apple Watch** on watchOS 10
+  or newer (new, and so far run only on the simulator), which you build in
+  Xcode with your own Apple Developer account:
+  [apple-watch.md](apple-watch.md) instead of step 4 below. And for Wear OS
+  or Android, a computer with `adb` ([Android SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools))
   on the same Wi-Fi, to install the app.
 - **Optional**: [Hermes Agent](https://github.com/NousResearch/hermes-agent)
   or [OpenClaw](https://github.com/openclaw/openclaw), which makes Bitty an
@@ -38,10 +46,10 @@ It takes about half an hour, most of it on the watch.
 
 On the machine, check out the latest release (its tag is on the
 [releases page](https://github.com/avilabss/bitty.cool/releases/latest);
-`v1.0.1` here):
+`v1.1.0` here):
 
 ```sh
-git clone --branch v1.0.1 https://github.com/avilabss/bitty.cool.git
+git clone --branch v1.1.0 https://github.com/avilabss/bitty.cool.git
 cd bitty.cool/deploy
 ```
 
@@ -143,7 +151,8 @@ adb install-multiple bitty-watch.apk bitty-watch.dm
 ```
 
 On some watches `adb install-multiple` fails over wireless debugging; then
-push both and install from the watch's side:
+push both and install from the watch's side (on a standalone Android watch,
+with the `.dm` for its Android, as below):
 
 ```sh
 adb push bitty-watch.apk /data/local/tmp/base.apk
@@ -154,12 +163,36 @@ adb shell pm install-write $sid base.dm /data/local/tmp/base.dm
 adb shell pm install-commit $sid && adb shell rm /data/local/tmp/base.apk /data/local/tmp/base.dm
 ```
 
+On a **standalone Android watch**, developer options are where a phone has
+them: **Settings → About phone → Build number**, seven taps. Wireless
+debugging needs Android 11, so on an older watch turn on **USB debugging**
+and connect its cable (or its charging cradle, if that carries data). Then
+install with the baseline profile for its Android: `bitty-watch.dm` on
+Android 12 and newer, `bitty-watch-android9.dm` on Android 9 to 11, and none
+on Android 8.1, which can't take one (Bitty runs, but is slow to open for a
+while). Android uses a profile only when it's named as the APK is, so the
+Android 9 one is renamed first:
+
+```sh
+mv bitty-watch-android9.dm bitty-watch.dm                       # Android 9 to 11
+adb install-multiple bitty-watch.apk bitty-watch.dm
+adb install -r bitty-watch.apk                                  # Android 8.1
+```
+
 To open Bitty by holding the watch's key, make it the assistant: **Settings →
 Apps → Choose default apps → Digital assistant app → Bitty**. On Samsung
 watches also set **Settings → Advanced features → Customize keys → Home key →
 Press and hold → Assistant**, and keep the Google Assistant app installed if
 you remove apps from the watch: One UI Watch offers "Assistant" for the key
 only while it's there (it never runs; Bitty gets the key).
+
+On a standalone Android watch, Bitty opens from the launcher. To have its
+button open her, make her the assistant: **Settings → Apps → Default apps →
+Assist app** (or **Digital assistant app**) where the watch offers it, or
+over adb, `adb shell cmd role add-role-holder android.app.role.ASSISTANT
+cool.bitty.watch` (Android 10 and newer) or `adb shell settings put secure
+assistant cool.bitty.watch/.BittyActivity` (Android 8.1 and 9). Which press
+of which button opens the assistant is the watch's to say.
 
 ## 5. Pair the watch
 
@@ -180,6 +213,14 @@ them. Say something: with an assistant connected she answers; without one, try a
 command ([connections.md](connections.md#machines-to-wake) adds machines to
 wake).
 
+A standalone Android watch hears and speaks with what it has: Bitty hears
+with the worker, or else with the watch's own speech recognition (Google's
+app brings it), and speaks with the worker, or else with its text-to-speech
+engine. Without either way to hear, she says she can't listen, and typing
+(the keyboard on her chat page) still works. Before Android 14 the watch's
+own recognizer hears only English, or Hindi mixed with it, not another
+second language; the worker hears them all.
+
 ## 6. Connect what you have
 
 [connections.md](connections.md) connects Hermes or OpenClaw, a worker on another machine,
@@ -192,7 +233,7 @@ images and restarts what changed; then install that release's watch app as in
 step 4 (it installs over the old one and keeps its pairing):
 
 ```sh
-git fetch --tags && git checkout v1.0.1     # the new release's tag
+git fetch --tags && git checkout v1.1.0     # the new release's tag
 ./install.sh
 ```
 

@@ -14,6 +14,7 @@ followed, so a watch's key can't make this server post into the home network.
 
 import asyncio
 import base64
+import itertools
 import json
 import logging
 import math
@@ -31,25 +32,25 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from py_vapid import Vapid02
 
+from bitty_server import apns as apple
 from bitty_server.files import write_private
 from bitty_server.watches import Watches
 
 log = logging.getLogger("bitty-server.push")
 
 DEFAULT_HOSTS = ["fcm.googleapis.com"]
-# what the watch is told, sealed: Google's Web Push takes 4,096 bytes of body,
-# and the seal adds 103 (RFC 8291's 86-byte header, the delimiter, the tag),
-# so up to 3,993 would do for Web Push alone. 2,900 is kept from when the
-# design had room for a relay that wraps the sealed body in base64 in a
-# 4,096-byte FCM data message (2,900 + 103 is 4,004 in base64). There is no
-# relay now, but how FCM hands a Web Push body to an Android app hasn't been
-# measured: raise it only once a push that size reaches a real watch.
-MAX_PLAIN = 2900
+# what the watch is told, sealed, for Web Push and APNs alike (one plaintext
+# goes to every watch): the seal adds 103 bytes (RFC 8291's 86-byte header,
+# the delimiter, the tag), and APNs carries it in base64 inside a payload of
+# 4,096 bytes at most with its wrapper (apns.payload, about 155 bytes):
+# 2,816 + 103 is 3,892 in base64, 49 bytes to spare. Web Push alone would
+# take 3,993; FCM's handing of a larger body to an Android app is unmeasured.
+MAX_PLAIN = 2816
 # sealed sizes are steps of this, so the size says little of what's said
 PAD_TO = 256
 # a message's text, at most, in UTF-8 bytes: the rest of MAX_PLAIN is its title
-# (100 characters at most) and the fields around it
-MAX_TEXT = 2400
+# (100 characters, up to 400 bytes) and the fields around it
+MAX_TEXT = 2300
 RECORD_SIZE = 4096
 # who sends: RFC 8292 asks for a contact; the project's, never a deployment's
 SUBJECT = "https://bitty.cool"
@@ -58,6 +59,13 @@ TOKEN_HOURS = 12
 # long each time (the service's Retry-After, else a few seconds)
 RETRIES = 2
 MAX_WAIT = 20
+# Apple delivers two or three background pushes an hour at most, and the
+# watch syncs everything when Bitty opens anyway: a nudge to an Apple Watch
+# goes at most this often (seconds)
+APPLE_NUDGE_EVERY = 20 * 60
+# an Apple Watch's messages kept for it at most, the newest: a day's are a
+# handful, and this bounds the memory of a run of them nobody fetches
+APPLE_KEPT = 20
 
 MESSAGE_TTL = 86400  # a message still matters tomorrow
 ITEM_TTL = 3600  # a new OpenChamber item: the list is fetched again when Bitty opens
@@ -181,6 +189,27 @@ def subscription(given: object, hosts: set[str]) -> dict:
         raise Refused("expected endpoint, an https address")
     if host not in hosts:
         raise Refused(f"{host} isn't a push service this server sends to (BITTY_PUSH_HOSTS)")
+    return {"endpoint": endpoint} | keys_of(keys)
+
+
+def apple_subscription(given: object, now: float, topic: str) -> dict:
+    """An Apple Watch's registration (`{"apns": {"token", "environment",
+    "topic"}, "keys": {"p256dh", "auth"}}`), checked (apns.registration, for
+    the app `topic` only, and keys_of). Raises Refused."""
+    if not isinstance(given, dict):
+        raise Refused("expected apns and keys")
+    try:
+        found = apple.registration(given.get("apns"), now, topic)
+    except apple.Refused as e:
+        raise Refused(str(e)) from None
+    return found | keys_of(given.get("keys"))
+
+
+def keys_of(keys: object) -> dict:
+    """The keys a watch gives to seal for it (`{"p256dh", "auth"}`), checked:
+    a point on P-256 and a 16-byte secret. Raises Refused."""
+    if not isinstance(keys, dict):
+        raise Refused("expected keys")
     try:
         p256dh, auth = unb64url(keys["p256dh"]), unb64url(keys["auth"])
         if len(p256dh) != 65:
@@ -190,7 +219,7 @@ def subscription(given: object, hosts: set[str]) -> dict:
         raise Refused("expected keys.p256dh, a P-256 point (base64url, 65 bytes)") from None
     if len(auth) != 16:
         raise Refused("expected keys.auth, 16 bytes (base64url)")
-    return {"endpoint": endpoint, "p256dh": b64url(p256dh), "auth": b64url(auth)}
+    return {"p256dh": b64url(p256dh), "auth": b64url(auth)}
 
 
 def _host(endpoint: str) -> str | None:
@@ -230,16 +259,35 @@ class Outgoing:
     ttl: int
     urgent: bool
     topic: str | None = None
+    # a message's place among those said, kept by it whatever order their
+    # pushes are answered in
+    order: int = 0
 
 
 class Push:
-    def __init__(self, key: Key | None, watches: Watches, hosts: list[str] | None = None):
+    def __init__(
+        self,
+        key: Key | None,
+        watches: Watches,
+        hosts: list[str] | None = None,
+        apns: apple.Apns | None = None,
+    ):
         self.key = key
         self._watches = watches
         self.hosts = allowed_hosts(hosts or [])
+        # Apple Watches' pushes, with the user's APNs key (BITTY_APNS_*)
+        self.apns = apns
         self.clock = time.time
         # seconds before a retry the service didn't time, times the try
         self.backoff = 2.0
+        # Each Apple Watch's messages until they expire, for it to fetch when
+        # Bitty opens: APNs keeps only the newest push for an app while the
+        # watch is away, so a later one can take a message's place. In memory
+        # only, never written, gone with a restart.
+        self._kept: dict[str, list[tuple[int, int, bytes]]] = {}
+        self._said = itertools.count(1)
+        # when each Apple Watch was last nudged
+        self._nudged: dict[str, float] = {}
 
     @property
     def set_up(self) -> bool:
@@ -252,7 +300,37 @@ class Push:
 
     async def send(self, session: aiohttp.ClientSession, title: str, text: str) -> None:
         plain = self.message(title, text)
-        await self.send_push(session, Outgoing(plain, MESSAGE_TTL, urgent=True))
+        await self.send_push(
+            session, Outgoing(plain, MESSAGE_TTL, urgent=True, order=next(self._said))
+        )
+
+    def _keep(self, watch: str, order: int, expires: int, plain: bytes) -> None:
+        """Keeps a message APNs took for an Apple Watch, until it expires (the
+        newest APPLE_KEPT by when they were said): only one sent, so what the
+        assistant was told of its sending is what the watch can fetch."""
+        now = self.clock()
+        kept = [k for k in self._kept.get(watch, []) if k[1] > now] + [(order, expires, plain)]
+        self._kept[watch] = sorted(kept)[-APPLE_KEPT:]
+
+    def kept(self, watch: str) -> list[dict]:
+        """The messages kept for an Apple Watch that haven't expired, oldest
+        first, as their pushes said them: the watch drops those it has seen
+        by their ids."""
+        now = self.clock()
+        return [json.loads(p) for _, exp, p in self._kept.get(watch, []) if exp > now]
+
+    async def purge(self) -> None:
+        """Drops the kept messages that expired, and those of a watch no
+        longer registered through APNs (unpaired, or gone): nothing said
+        stays in memory past its time."""
+        registered = await asyncio.to_thread(self._watches.push_registrations)
+        now = self.clock()
+        for watch in list(self._kept):
+            kept = [k for k in self._kept[watch] if k[1] > now]
+            if kept and "apns" in registered.get(watch, {}):
+                self._kept[watch] = kept
+            else:
+                del self._kept[watch]
 
     async def send_settings(self, session: aiohttp.ClientSession) -> None:
         """Settings changed elsewhere: the watch fetches them. Collapsed by
@@ -282,7 +360,8 @@ class Push:
         allowed = {w: sub for w, sub in registered.items() if self.allowed(sub)}
         if len(allowed) < len(registered):
             log.warning(
-                "%d watches are registered on a push service BITTY_PUSH_HOSTS no longer has",
+                "%d watches are registered where this server no longer sends "
+                "(BITTY_PUSH_HOSTS, BITTY_APNS_*)",
                 len(registered) - len(allowed),
             )
         if not allowed:
@@ -299,9 +378,16 @@ class Push:
             log.warning("%d of %d watches weren't reached", len(failures), len(results))
 
     def allowed(self, sub: dict) -> bool:
+        """Whether pushes go to a registration now: an Apple Watch's while
+        this server has an APNs key for its app, another's on a host
+        BITTY_PUSH_HOSTS has."""
+        if "apns" in sub:
+            return self.apns is not None and sub.get("topic") == self.apns.key.topic
         return on_allowed_host(sub, self.hosts)
 
     async def _send(self, session, watch: str, sub: dict, push: Outgoing) -> None:
+        if "apns" in sub:
+            return await self._send_apple(watch, sub, push)
         body = seal(push.plain, unb64url(sub["p256dh"]), unb64url(sub["auth"]))
         headers = {
             "TTL": str(push.ttl),
@@ -341,6 +427,59 @@ class Push:
                 await asyncio.to_thread(self._watches.push_answered, watch, status, sub)
             log.warning("the push service answered %d for a watch", status)
             raise RuntimeError(f"the push service answered {status}")
+
+    async def _send_apple(self, watch: str, sub: dict, push: Outgoing) -> None:
+        """To an Apple Watch: what the watch will show (a message, a new item)
+        as an alert its notification extension opens, kept by APNs until it
+        expires and replacing a copy of itself (its message id); a nudge as a
+        background push, never kept, at most every APPLE_NUDGE_EVERY."""
+        told = json.loads(push.plain)
+        alert = push.urgent
+        if not alert:
+            now = self.clock()
+            if now - self._nudged.get(watch, -APPLE_NUDGE_EVERY) < APPLE_NUDGE_EVERY:
+                return
+            self._nudged[watch] = now
+        sealed = seal(push.plain, unb64url(sub["p256dh"]), unb64url(sub["auth"]))
+        body = apple.payload(sealed, told["kind"], alert)
+        for attempt in range(RETRIES + 1):
+            answer = await self.apns.send(
+                sub,
+                body,
+                alert=alert,
+                expires=told["exp"] if alert else 0,
+                collapse=told["msg"] if alert else None,
+            )
+            if answer.status == 200:
+                registered = await asyncio.to_thread(self._watches.push_registrations)
+                # only while the watch is still registered where it was sent:
+                # one unpaired meanwhile (and purged) gets nothing back. When it
+                # registered doesn't count: it registers again each time Bitty opens
+                if told["kind"] == "message" and _delivery(registered.get(watch)) == _delivery(sub):
+                    self._keep(watch, push.order, told["exp"], push.plain)
+                await asyncio.to_thread(self._watches.push_answered, watch, None, sub)
+                return
+            if answer.status == 410 and (answer.gone_since or 0) >= sub.get("since", 0):
+                # the app was removed, or the watch made a new token: it
+                # registers again when Bitty opens
+                await asyncio.to_thread(self._watches.register_push, watch, None, sub)
+                raise NotSetUp(
+                    "a watch's registration is gone; it registers again when Bitty opens"
+                )
+            if (answer.status == 429 or answer.status >= 500) and attempt < RETRIES:
+                await asyncio.sleep(self.backoff * (attempt + 1))
+                continue
+            if answer.status in (400, 403):
+                # a token of the other APNs host or another app, or a key
+                # Apple refuses: bitty-server doctor shows it
+                await asyncio.to_thread(self._watches.push_answered, watch, answer.status, sub)
+            log.warning("APNs answered %d (%s) for a watch", answer.status, answer.reason)
+            raise RuntimeError(f"APNs answered {answer.status}: {answer.reason}")
+
+
+def _delivery(sub: dict | None) -> dict | None:
+    """Where a registration delivers, and to whom: all of it but when it came."""
+    return None if sub is None else {k: v for k, v in sub.items() if k != "since"}
 
 
 def _wait(retry_after: str | None, otherwise: float) -> float:

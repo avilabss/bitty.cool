@@ -80,8 +80,8 @@ class Watches:
 
     def listed(self, allowed=None) -> list[dict]:
         """The paired watches, for the console: never their keys or push
-        registrations. `push` is "on" (registered for Web Push), "blocked"
-        (registered on a push service `allowed`, push.on_allowed_host's
+        registrations. `push` is "on" (registered for Web Push, or APNs),
+        "blocked" (registered on a push service `allowed`, Push.allowed's
         question, says no to now), "update" (its app is older than Web Push:
         it registered a Firebase token) or None."""
         return [
@@ -127,7 +127,8 @@ class Watches:
             self._write(stored)
 
     def push_registrations(self) -> dict[str, dict]:
-        """Each watch registered for Web Push: its endpoint and keys."""
+        """Each watch registered for pushes: its endpoint (an APNs token for an
+        Apple Watch) and keys."""
         return {
             w["id"]: w["push"] for w in self._read()["watches"] if isinstance(w.get("push"), dict)
         }

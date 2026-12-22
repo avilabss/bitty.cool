@@ -6,10 +6,12 @@ import android.content.Intent
 import android.content.LocusId
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
+import android.view.View
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -21,6 +23,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -92,9 +97,24 @@ class BittyActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // the screen remembers which ask it last showed the face for
         showFace = savedInstanceState?.getInt(SHOW_FACE) ?: 0
-        lifecycle.addObserver(AmbientLifecycleObserver(this, ambientCallback))
+        // only with Wear OS's library, which the observer throws without: a
+        // watch running Android itself has no ambient mode for it anyway
+        if (packageManager.systemSharedLibraryNames.orEmpty().contains(WEARABLE_LIBRARY)) {
+            lifecycle.addObserver(AmbientLifecycleObserver(this, ambientCallback))
+        }
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        hideSystemBars()
+        // before Android 11 the keyboard brings them back for good: hidden again
+        // (a swipe's peek at them doesn't count, and Android 11 keeps them hidden)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            @Suppress("DEPRECATION")
+            window.decorView.setOnSystemUiVisibilityChangeListener { flags ->
+                if (flags and View.SYSTEM_UI_FLAG_FULLSCREEN == 0) hideSystemBars()
+            }
+        }
         // her ongoing activity's: the launcher lists the two as one app
-        setLocusContext(LocusId(BittyService.LOCUS), null)
+        // (Android 11's; before it, nothing ties them)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) setLocusContext(LocusId(BittyService.LOCUS), null)
         setContent {
             val talk by bitty.talk.collectAsStateWithLifecycle()
             val face by bitty.face.collectAsStateWithLifecycle()
@@ -197,6 +217,23 @@ class BittyActivity : ComponentActivity() {
         bitty.shown = false
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // before Android 11 they come back once a dialog (the microphone's
+        // permission) or the keyboard has had the focus
+        if (hasFocus) hideSystemBars()
+    }
+
+    /** A watch running Android itself has a phone's status and navigation
+     * bars: hidden, so her face fills the screen as on Wear OS, which has
+     * none (a swipe in from an edge shows them a moment). */
+    private fun hideSystemBars() {
+        WindowCompat.getInsetsController(window, window.decorView).run {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
     @Suppress("DEPRECATION") // still how a watch app lights its screen for news
     private fun wakeScreen() {
         val power = getSystemService(PowerManager::class.java)
@@ -214,8 +251,11 @@ class BittyActivity : ComponentActivity() {
         if (missing.isEmpty()) bitty.start() else askForPermissions.launch(missing.toTypedArray())
     }
 
-    private fun missingPermissions() = listOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
-        .filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+    // notifications are a permission from Android 13; before it, always allowed
+    private fun missingPermissions() = listOfNotNull(
+        Manifest.permission.RECORD_AUDIO,
+        Manifest.permission.POST_NOTIFICATIONS.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU },
+    ).filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
 
     companion object {
         /** Opens Bitty without listening: from a notification or the ongoing activity. */
@@ -228,6 +268,7 @@ class BittyActivity : ComponentActivity() {
         const val CHAMBER = "chamber"
 
         private const val WAKE_MS = 3_000L
+        private const val WEARABLE_LIBRARY = "com.google.android.wearable"
         private const val SHOW_FACE = "show_face"
     }
 }

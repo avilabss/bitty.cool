@@ -47,6 +47,13 @@ class Config:
     client_address_header: str
     # push services a watch may register an endpoint at (hosts, host:port)
     push_hosts: list[str]
+    # Apple's push service, for Apple Watches: the APNs auth key (.p8) of
+    # the team the watch app is built with, its key id, the team's id and the
+    # app's bundle id, the only one pushed to
+    apns_key_file: Path | None
+    apns_key_id: str | None
+    apns_team_id: str | None
+    apns_topic: str | None
     # which assistant the watch talks to: "hermes" or "openclaw", one at a
     # time; unset, whichever is set up
     assistant: str | None
@@ -104,6 +111,10 @@ class Config:
             trusted_proxies=_list("BITTY_TRUSTED_PROXIES"),
             client_address_header=os.environ.get("BITTY_CLIENT_ADDRESS_HEADER", "X-Forwarded-For"),
             push_hosts=_list("BITTY_PUSH_HOSTS"),
+            apns_key_file=_path("BITTY_APNS_KEY_FILE"),
+            apns_key_id=_text("BITTY_APNS_KEY_ID"),
+            apns_team_id=_text("BITTY_APNS_TEAM_ID"),
+            apns_topic=_text("BITTY_APNS_TOPIC"),
             assistant=_text("BITTY_ASSISTANT"),
             hermes_url=_text("BITTY_HERMES_URL"),
             hermes_key_file=_path("BITTY_HERMES_KEY_FILE"),
