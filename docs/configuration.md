@@ -32,7 +32,7 @@ Read by `docker compose` from `deploy/.env`, not by the server:
 |---|---|---|
 | `COMPOSE_PROFILES` | none | What runs besides the server and its database, comma-separated: `worker` (the worker on this machine's NVIDIA GPU), `caddy` (HTTPS on your own domain) or `tunnel` (a Cloudflare Tunnel, no ports opened). |
 | `BITTY_DOMAIN` | none | For `caddy`: the domain in `BITTY_PUBLIC_URL`, which Caddy gets a certificate for. |
-| `BITTY_VERSION` | the checkout's release | Another release's images, such as `1.0.1`. Updating is checking out its tag and running `./install.sh`, which needs nothing here. |
+| `BITTY_VERSION` | the checkout's release | Another release's images, such as `1.1.0`. Updating is checking out its tag and running `./install.sh`, which needs nothing here. |
 | `COMPOSE_FILE` | `compose.yml` | `compose.yml:compose.build.yml` builds the server and the worker from the checkout instead of pulling the released images, for working on them. |
 | `BITTY_DATABASE_PORT` | `5433` | The host's port for the database, on `127.0.0.1` only: the server reaches it there, as it runs on the host's network. |
 | `BITTY_WORKER_PORT` | `8660` | The host's port for the `worker` profile's worker, on `127.0.0.1` only (what travels there is speech): `BITTY_WORKER_URL`'s port. A worker on another machine runs from its own folder ([worker.md](worker.md#running-it)). |
