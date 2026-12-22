@@ -74,6 +74,7 @@ object Clock {
         }
     }
 
-    private const val PALE = 90 // the brows' least channel is 173; the glass's sweep, 58
+    // over the glass's brightest corner (109), under nearly all of the brows' softest pixels (112)
+    private const val PALE = 110
     private const val DIM = 70 // percent
 }

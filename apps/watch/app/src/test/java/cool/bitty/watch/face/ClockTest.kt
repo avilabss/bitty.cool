@@ -60,4 +60,15 @@ class ClockTest {
         // the glass runs to the bottom row: nothing left unlit there
         assertTrue(frame.takeLast(tall.size).all { it != 0xFF000000.toInt() })
     }
+
+    @Test
+    fun `dimmed, a square or tall screen's bright corner is off`() {
+        for (export in listOf("face-square", "face-tall")) {
+            val shape = Manifest.parse(File("src/main/assets/$export/face.json").readText())
+            val clock = ImageIO.read(File("src/main/assets/$export/${shape.clock!!.sheet}"))
+            val all = clock.getRGB(0, 0, clock.width, clock.height, null, 0, clock.width)
+            val frame = Clock.ambient(Clock.still(shape, all, clock.width, LocalTime.of(10, 42)), shape.size, round = false)
+            assertTrue(export, frame.take(shape.size).all { it == 0xFF000000.toInt() })
+        }
+    }
 }
