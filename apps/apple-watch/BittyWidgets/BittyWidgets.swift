@@ -52,11 +52,14 @@ private struct Complication: View {
 
 /// The face's first idle frame, from the round export the Android app ships.
 private struct Picture: View {
+    @Environment(\.displayScale) private var scale
+
     var body: some View {
         GeometryReader { space in
             if let found = Self.frame {
                 let (image, cells) = found
-                let led = max(1, floor(min(space.size.width, space.size.height) / CGFloat(cells)))
+                // whole screen pixels, as her face in the app
+                let led = max(1, floor(min(space.size.width, space.size.height) / CGFloat(cells) * scale)) / scale
                 Canvas { context, _ in
                     guard let pixels = Self.rgba(image) else { return }
                     let gap = led * 0.14

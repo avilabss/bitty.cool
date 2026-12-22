@@ -10,7 +10,7 @@ A watch-only SwiftUI app for watchOS 10 and newer that talks to the user's own B
 
 ## Layout
 
-- `BittyKit/`: a Swift package with everything that isn't a screen: the server's API (`Home.swift`), the run contract and its resumable event stream (`RunEvent.swift`, `EventStream.swift`), pushes opened on the watch (`Push.swift`), settings, Agents, commands, languages, `Saying` and the face's manifest. Plain Foundation and CryptoKit: `swift test` runs it on any Mac, without Xcode's watchOS SDK. Its tests port the Android app's tests of the same contract case for case; a change to the contract changes both.
+- `BittyKit/`: a Swift package with everything that isn't a screen: the server's API (`Home.swift`), the run contract and its resumable event stream (`RunEvent.swift`, `EventStream.swift`), pushes opened on the watch (`Push.swift`), settings, Agents, commands, languages, `Saying`, `Utterance` (speech picked out of the microphone's sound) and the face's manifest. Plain Foundation and CryptoKit: `swift test` runs it on any Mac, without Xcode's watchOS SDK. Its tests port the Android app's tests of the same contract case for case; a change to the contract changes both.
 - `Bitty/`: the app (SwiftUI): `Bitty.swift` (one exchange at a time, as the Android `Bitty`), `Ears.swift`, `Voice.swift`, `FaceView.swift`, the screens, `Intents.swift` (Siri, Shortcuts and the Ultra's Action button).
 - `BittyNotifications/`: the notification service extension that opens each push.
 - `BittyWidgets/`: the complication.

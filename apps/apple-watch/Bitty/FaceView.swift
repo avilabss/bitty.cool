@@ -47,8 +47,9 @@ final class Face {
               var still = FaceClock.still(manifest, sheet: pixels, sheetWidth: sheet.width, hour: hour, minute: minute)
         else { return nil }
         for index in stride(from: 0, to: still.count, by: 4) {
-            // the brows' least channel is 173, the glass's sweep 58
-            let pale = min(still[index], still[index + 1], still[index + 2]) >= 90
+            // over the glass's brightest corner (109), under nearly all of
+            // the brows' softest pixels (112)
+            let pale = min(still[index], still[index + 1], still[index + 2]) >= 110
             for channel in 0..<3 { still[index + channel] = pale ? UInt8(Int(still[index + channel]) * 70 / 100) : 0 }
         }
         return Self.image(still, width: manifest.size, height: manifest.rows)
@@ -121,15 +122,18 @@ struct AmbientClock: View {
     }
 }
 
-/// `columns` × `rows` pixels of `image`, each an LED.
+/// `columns` × `rows` pixels of `image`, each an LED, a whole number of the
+/// screen's own pixels (not points: at two pixels a point that would leave a
+/// black border on most watches).
 struct Leds: View {
+    @Environment(\.displayScale) private var scale
     var image: CGImage?
     var columns: Int
     var rows: Int
 
     var body: some View {
         GeometryReader { space in
-            let led = max(1, floor(min(space.size.width / CGFloat(columns), space.size.height / CGFloat(rows))))
+            let led = max(1, floor(min(space.size.width / CGFloat(columns), space.size.height / CGFloat(rows)) * scale)) / scale
             let size = CGSize(width: led * CGFloat(columns), height: led * CGFloat(rows))
             ZStack {
                 if let image {

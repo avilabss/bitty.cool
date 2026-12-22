@@ -6,11 +6,18 @@ import SwiftUI
 /// and opening its own screen; but Pause, first, a switch on the list itself,
 /// so going private is one tap. The console's Settings has the same sections.
 struct SettingsPage: View {
+    /// The screens its rows open.
+    enum Screen: Hashable {
+        case conversation, languages, pages, commands, connection
+    }
+
     @Environment(Bitty.self) private var bitty
+    /// kept by RootView: it's asked for an OK, or changes the pages, around it
+    @Binding var open: [Screen]
 
     var body: some View {
         let settings = bitty.settings
-        NavigationStack {
+        NavigationStack(path: $open) {
             List {
                 Toggle(isOn: flag("paused", settings.paused)) {
                     VStack(alignment: .leading) {
@@ -20,16 +27,25 @@ struct SettingsPage: View {
                     }
                 }
                 row("Conversation", [settings.speak ? "Replies spoken" : nil, settings.followUps ? "follow-ups" : nil]
-                    .compactMap { $0 }.joined(separator: ", "), or: "Replies shown only") { ConversationSettings() }
+                    .compactMap { $0 }.joined(separator: ", "), or: "Replies shown only", opens: .conversation)
                 row("Languages & voices", ["English", Languages.of(settings.secondLanguage)?.name].compactMap { $0 }
-                    .joined(separator: " and "), or: "English") { LanguageSettings() }
+                    .joined(separator: " and "), or: "English", opens: .languages)
                 row("Pages", Pages.shown(settings.pages, connected: bitty.connected).map(Pages.name).joined(separator: ", "),
-                    or: "Her face only") { PagesSettings() }
+                    or: "Her face only", opens: .pages)
                 row("Commands", bitty.known.proposals.isEmpty ? "Made instant" : "\(bitty.known.proposals.count) to approve",
-                    or: "") { CommandsSettings() }
-                row("Watch & server", bitty.home?.url.host() ?? "", or: "") { ConnectionSettings() }
+                    or: "", opens: .commands)
+                row("Watch & server", bitty.home?.url.host() ?? "", or: "", opens: .connection)
             }
             .navigationTitle("Settings")
+            .navigationDestination(for: Screen.self) { screen in
+                switch screen {
+                case .conversation: ConversationSettings()
+                case .languages: LanguageSettings()
+                case .pages: PagesSettings()
+                case .commands: CommandsSettings()
+                case .connection: ConnectionSettings()
+                }
+            }
         }
     }
 
@@ -37,10 +53,8 @@ struct SettingsPage: View {
         Binding(get: { on }, set: { bitty.set(name, .flag($0)) })
     }
 
-    private func row<Destination: View>(
-        _ title: String, _ state: String, or empty: String, @ViewBuilder destination: @escaping () -> Destination
-    ) -> some View {
-        NavigationLink(destination: destination) {
+    private func row(_ title: String, _ state: String, or empty: String, opens screen: Screen) -> some View {
+        NavigationLink(value: screen) {
             VStack(alignment: .leading) {
                 Text(title)
                 Text(state.isEmpty ? empty : state).font(.caption2).foregroundStyle(Colours.faint).lineLimit(1)
@@ -193,17 +207,17 @@ private struct CommandsSettings: View {
 
     var body: some View {
         List {
-            if !bitty.known.proposals.isEmpty {
+            ForEach(bitty.known.proposals) { proposed in
+                // each button a row of its own: a tap on a row presses every
+                // button in it
                 Section("To approve") {
-                    ForEach(bitty.known.proposals) { proposed in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(proposed.description)
-                            Text(proposed.saidAs.map { "“\($0)”" }.joined(separator: ", ")).font(.caption2).foregroundStyle(Colours.faint)
-                            Text(proposed.command).font(.system(.caption2, design: .monospaced))
-                            Button("Approve") { Task { await bitty.approveCommand(proposed.id) } }.tint(Colours.violet)
-                            Button("Turn down", role: .destructive) { Task { await bitty.removeCommand(proposed.id) } }
-                        }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(proposed.description)
+                        Text(proposed.saidAs.map { "“\($0)”" }.joined(separator: ", ")).font(.caption2).foregroundStyle(Colours.faint)
+                        Text(proposed.command).font(.system(.caption2, design: .monospaced))
                     }
+                    Button("Approve") { Task { await bitty.approveCommand(proposed.id) } }.foregroundStyle(Colours.violet)
+                    Button("Turn down", role: .destructive) { Task { await bitty.removeCommand(proposed.id) } }
                 }
             }
             Section("Bitty's") {

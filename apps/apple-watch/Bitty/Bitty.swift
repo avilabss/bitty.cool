@@ -56,6 +56,8 @@ final class Bitty {
     let ears = Ears()
     let voice = Voice()
     private var exchange: Task<Void, Never>?
+    /// her last words, about to leave her face
+    private var fading: Task<Void, Never>?
     private var pairingTask: Task<Void, Never>?
     private var run: String?
     /// the run `approval` belongs to
@@ -223,8 +225,9 @@ final class Bitty {
             if still(home) { forget() }
             return
         } catch {
-            // said only while she's free: an exchange under way keeps its own state
-            if still(home), !busy { show(.offline, "I can't reach home.") }
+            // said only while she's free: an exchange under way keeps its own
+            // state; nobody asked, so it stays out of the chat
+            if still(home), !busy { show(.offline, "I can't reach home.", inChat: false) }
         }
         await syncSettings()
         await refreshAgents()
@@ -241,9 +244,10 @@ final class Bitty {
 
     // MARK: Talking
 
-    /// A tap on her face: stops whatever she's doing, or listens.
+    /// A tap on her face: stops whatever she's doing (saying a message
+    /// among it), or listens.
     func tap() {
-        if busy {
+        if busy || voice.speaks {
             stop()
         } else {
             listen()
@@ -273,24 +277,26 @@ final class Bitty {
             if !followUp { dictating = true }
             return
         }
+        // a message she was saying gives way: the microphone would hear it
+        voice.stop()
         // busy from now, not from when the task starts: nothing else starts meanwhile
         stage = .listening
         exchange = Task {
             mood = .listening
             caption = followUp ? "" : "Listening…"
-            // a follow-up isn't asked for: a short wait, so silence after an
-            // answer ends it soon; asked, the Android app's 7 s
-            let pcm = await ears.listen(waitForSpeech: followUp ? 4 : 7)
-            // stopped or paused meanwhile: what was heard isn't sent
-            guard !Task.isCancelled, !settings.paused else { return }
-            guard let pcm else {
-                if followUp { return rest() }
-                return show(.sleepy, "I didn't hear anything. Tap me to try again.")
-            }
-            guard let home else { return rest() }
-            stage = .thinking
-            mood = .thinking
             do {
+                // a follow-up isn't asked for: a short wait, so silence after an
+                // answer ends it soon; asked, the Android app's 7 s
+                let pcm = try await ears.listen(waitForSpeech: followUp ? 4 : 7)
+                // stopped or paused meanwhile: what was heard isn't sent
+                guard !Task.isCancelled, !settings.paused else { return }
+                guard let pcm else {
+                    if followUp { return rest() }
+                    return show(.sleepy, "I didn't hear anything. Tap me to try again.")
+                }
+                guard let home else { return rest() }
+                stage = .thinking
+                mood = .thinking
                 let heard = try await server.hear(home, pcm: pcm)
                 guard !Task.isCancelled else { return }
                 guard !heard.text.isEmpty else {
@@ -300,7 +306,8 @@ final class Bitty {
                 await answer(heard.text, heardAs: heard.language, followUp: followUp)
             } catch {
                 guard !Task.isCancelled else { return }
-                // the worker didn't answer: the watch's own ears instead
+                // no microphone, or the worker didn't answer: the watch's own
+                // ears instead
                 rest()
                 if !followUp { dictating = true }
             }
@@ -311,6 +318,7 @@ final class Bitty {
     func ask(_ words: String) {
         let trimmed = words.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, home != nil, !busy else { return }
+        voice.stop()
         // busy from now, not from when the task starts: nothing else starts meanwhile
         stage = .thinking
         exchange = Task { await answer(trimmed, heardAs: nil, followUp: false) }
@@ -544,6 +552,17 @@ final class Bitty {
         then = .idle
         caption = text
         if inChat { add(Line(mine: false, text: text)) }
+        fade()
+    }
+
+    /// The last words leave her face after 5 s, as on the Android app (the
+    /// chat keeps them); what the agents wait on can show there again.
+    private func fade() {
+        fading?.cancel()
+        fading = Task {
+            try? await Task.sleep(for: .seconds(5))
+            if !Task.isCancelled, !busy, !voice.speaks { caption = "" }
+        }
     }
 
     private func rest() {
@@ -822,8 +841,13 @@ final class Bitty {
         guard !busy else { return }
         caption = spokenPart(text)
         mood = .speaking
-        then = .idle
+        then = nil
         say(spokenPart(text), language: Languages.of(text: text, heardAs: nil, second: settings.secondLanguage, detect: Self.detect))
+        Task {
+            await voice.finished()
+            // unless she was stopped, or asked something, meanwhile
+            if !busy, mood == .speaking { show(.happy, caption, inChat: false) }
+        }
     }
 
     /// What a push said, acted on once.

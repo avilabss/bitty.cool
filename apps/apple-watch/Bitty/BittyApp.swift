@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import UserNotifications
 import WatchKit
@@ -24,6 +25,12 @@ struct BittyApp: App {
 @MainActor
 final class AppDelegate: NSObject, WKApplicationDelegate, UNUserNotificationCenterDelegate {
     let bitty = Bitty()
+
+    override init() {
+        super.init()
+        // for "Talk to Bitty", which can be what opens the app
+        AppDependencyManager.shared.add(dependency: self.bitty)
+    }
 
     func applicationDidFinishLaunching() {
         UNUserNotificationCenter.current().delegate = self

@@ -38,9 +38,13 @@ final class Voice: NSObject {
             while !parts.isEmpty, !Task.isCancelled {
                 await speak(parts.removeFirst())
             }
-            speaking = nil
+            // stopped: `speaking` may be a newer one's by now
+            if !Task.isCancelled { speaking = nil }
         }
     }
+
+    /// Whether there's anything still being said.
+    var speaks: Bool { speaking != nil }
 
     /// Returns once everything given has been said.
     func finished() async {

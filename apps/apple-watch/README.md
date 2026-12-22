@@ -18,9 +18,9 @@ the order the user set (on the watch or the console); and Settings.
   With the wrist down (Always On), her clock shows, dimmed. A tap on her
   listens, or stops her.
 - **Listening**: with the worker, the watch records what's said (16 kHz
-  PCM, until a pause: `Ears.swift`) and the worker hears it, through Bitty's
-  server. Without it, the chat's text field opens: the watch's own dictation,
-  Scribble or keyboard.
+  PCM, until a pause: `Ears.swift`, and BittyKit's `Utterance`) and the worker
+  hears it, through Bitty's server. Without it, or without the microphone, a
+  text field opens: the watch's own dictation, Scribble or keyboard.
 - **Thinking**: a run on the assistant through Bitty's server, the same run
   contract as the Android app (`BittyKit`): the conversation goes on while
   the user keeps talking, and a stream that drops is picked up again where it
@@ -67,7 +67,8 @@ over plain HTTP to `localhost` (`bitty-server` with `BITTY_PUBLIC_URL` and
 
 ```
 BittyKit/            the app's core, a Swift package: the server's API, the run contract,
-                     pushes, settings, Agents, commands, languages, the face's manifest
+                     pushes, settings, Agents, commands, languages, picking speech out
+                     of the microphone (Utterance), the face's manifest
 Bitty/               the app: Bitty.swift (one exchange at a time), Ears, Voice, FaceView,
                      the screens, Intents (Siri, Shortcuts, the Action button)
 BittyNotifications/  opens each push on the watch
